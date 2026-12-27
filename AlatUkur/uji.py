@@ -1,0 +1,588 @@
+"""Uji aplikasi gabungan. Jalankan: python uji.py"""
+
+import gc
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+import zipfile
+from datetime import date, datetime
+from pathlib import Path
+from unittest import mock
+
+from PyQt5.QtCore import QEvent, QPoint, QPointF, QRectF, Qt
+from PyQt5.QtGui import QMouseEvent
+from PyQt5.QtTest import QTest
+from PyQt5.QtWidgets import QApplication, QMenu
+
+import ajakan
+import cadangan
+import hasil
+import jendela
+import versi
+from jendela import FOLDER, Jendela, folder_kode
+from pekan import berturut, pekan, uraian
+from pemuat import Pemuat
+
+app = QApplication.instance() or QApplication(sys.argv)
+
+
+class UjiPemuat(unittest.TestCase):
+    def test_terpisah(self):
+        mm, osi = (Pemuat(f, f"uji_{i}") for i, f in enumerate(
+            (folder_kode()["multimeter"], folder_kode()["osiloskop"])))
+        self.assertTrue(hasattr(mm.ambil("gambar"), "bodi"))
+        self.assertTrue(hasattr(osi.ambil("gambar"), "BNC"))
+        self.assertFalse(hasattr(mm.ambil("gambar"), "BNC"))
+        self.assertIs(osi.ambil("halaman").satuan, osi.ambil("satuan"))
+        self.assertNotIn("gambar", sys.modules)
+
+    def test_dua_folder(self):
+        """Pembangkit memakai modul osiloskop, dan modulnya sendiri didahulukan."""
+        osi, sfg = (folder_kode()[k] for k in ("osiloskop", "pembangkit"))
+        p = Pemuat((sfg, osi), "uji_sfg")
+        self.assertIs(p.ambil("alat_sfg").Osiloskop, p.ambil("alat").Osiloskop)
+        self.assertEqual(p.nama["sfg"].parent, sfg)
+        self.assertEqual(p.nama["osilo"].parent, osi)
+
+    def test_gagal_tidak_tersimpan(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "rusak.py").write_text("x = 1 / 0", encoding="utf-8")
+            p = Pemuat(d, "uji_rusak")
+            with self.assertRaises(ZeroDivisionError):
+                p.ambil("rusak")
+            self.assertEqual(p.modul, {})
+
+
+class UjiPekan(unittest.TestCase):
+    HARI = date(2027, 1, 3)             # hari Minggu, minggunya melewati tahun baru
+
+    def test_pekan(self):
+        daftar = pekan({"Multimeter": {"2026-12-28": 4, "2027-01-03": 2, "2026-12-27": 9},
+                        "Osiloskop": {"2027-01-03": 5, "2027-01-01": 0}}, self.HARI)
+        self.assertEqual([h.day for h, _ in daftar], [28, 29, 30, 31, 1, 2, 3])
+        self.assertEqual([sum(r.values()) for _, r in daftar], [4, 0, 0, 0, 0, 0, 7])
+        self.assertEqual(uraian(*daftar[6]),
+                         "Minggu, 3 Januari: 7 kegiatan (multimeter 2, osiloskop 5)")
+        self.assertEqual(uraian(*daftar[4]), "Jumat, 1 Januari: tidak ada latihan")
+
+    def test_berturut(self):
+        a, b = {"2027-01-02": 1, "2026-12-31": 3}, {"2027-01-01": 2}
+        self.assertEqual(berturut({"a": a, "b": b}, self.HARI), 3)       # hari ini belum latihan
+        self.assertEqual(berturut({"a": {**a, "2027-01-03": 1}, "b": b}, self.HARI), 4)
+        self.assertEqual(berturut({"a": a, "b": b}, date(2027, 1, 4)), 0)
+        self.assertEqual(berturut({}, self.HARI), 0)
+
+
+class UjiTerpasang(unittest.TestCase):
+    def test_folder_data(self):
+        """Yang dipasang menyimpan di folder pengguna, exe tunggal di sebelahnya sendiri."""
+        with tempfile.TemporaryDirectory() as d:
+            program, pengguna = Path(d) / "Program", Path(d) / "Pengguna"
+            program.mkdir()
+            with mock.patch.multiple(sys, frozen=True, executable=str(program / "a.exe"),
+                                     create=True), \
+                    mock.patch.dict(os.environ, LOCALAPPDATA=str(pengguna)):
+                self.assertEqual(jendela.folder_data(), program)
+                (program / versi.PENANDA).write_text("x")
+                data = jendela.folder_data()
+                self.assertEqual(data, pengguna / versi.FOLDER_DATA)
+                self.assertEqual({p.name for p in data.iterdir()}, set(FOLDER))
+        self.assertEqual(jendela.folder_data(), Path(jendela.__file__).resolve().parents[1])
+
+    def test_naskah(self):
+        """Nama di naskah installer sama dengan yang dipakai aplikasinya."""
+        folder = Path(jendela.__file__).resolve().parent / "pemasang"
+        naskah = (folder / "pemasang.iss").read_text(encoding="utf-8")
+        for isi in (f"AppMutex={versi.BERJALAN}\n", f"{{localappdata}}\\{versi.FOLDER_DATA}\"",
+                    f'#define Nama "{versi.NAMA}"', f'Source: "{versi.PENANDA}"'):
+            self.assertIn(isi, naskah)
+        for f, a in Jendela(tempfile.gettempdir()).berkas.items():
+            self.assertIn(a.name, naskah, f)
+        self.assertRegex(versi.VERSI, r"^\d+\.\d+\.\d+$")
+        terjemahan = (folder / "Indonesia.isl").read_text(encoding="utf-8")
+        kunci = [x.split("=")[0] for x in terjemahan.splitlines() if "=" in x]
+        self.assertEqual(len(kunci), len(set(kunci)))
+
+
+class UjiAjakan(unittest.TestCase):
+    def ringkas(self, nama, lulus, semua, hari=(), harian=False, berikut="Lanjut"):
+        return {"nama": nama, "lulus": lulus, "semua": semua, "harian": harian,
+                "berikut": berikut if lulus < semua else "", "per_hari": dict.fromkeys(hari, 3)}
+
+    def test_utama(self):
+        r = self.ringkas
+        lab = r("Meja lab", 1, 9, harian=None, berikut="Adaptor")
+        baru = {"m": r("Multimeter", 0, 13), "o": r("Osiloskop", 0, 15), "lab": lab}
+        a = ajakan.utama(baru)
+        self.assertEqual((a.alat, a.tombol, a.uraian),
+                         ("m", "Mulai belajar", "Multimeter, pelajaran 1 dari 13"))
+        # Yang terakhir dipelajari didahulukan, walaupun yang lain lebih jauh.
+        a = ajakan.utama({"m": r("Multimeter", 9, 13, ["2027-01-01"]),
+                          "o": r("Osiloskop", 2, 15, ["2027-01-03"]), "lab": lab})
+        self.assertEqual((a.alat, a.tombol), ("o", "Lanjutkan belajar"))
+        habis = {"m": r("Multimeter", 13, 13), "lab": lab}
+        self.assertEqual((ajakan.utama(habis).alat, ajakan.utama(habis).judul), ("lab", "Adaptor"))
+        habis["lab"] = r("Meja lab", 9, 9, harian=None)
+        self.assertIn("lembar kerja", ajakan.utama(habis).uraian)
+
+    def test_harian(self):
+        r = self.ringkas
+        semua = {"m": r("Multimeter", 9, 13), "o": r("Osiloskop", 2, 15), "s": r("SFG", 0, 14),
+                 "lab": r("Meja lab", 1, 9, harian=None)}
+        self.assertEqual((ajakan.harian(semua), ajakan.harian(semua, "o"), ajakan.harian(semua, "s")),
+                         ("m", "o", "m"))                        # yang belum dimulai tidak ditawarkan
+        for x in semua.values():
+            x["harian"] = x["harian"] is not None or None
+        self.assertEqual(ajakan.harian(semua), "")
+
+    def test_salam(self):
+        for jam, isi in ((3, "malam"), (5, "pagi"), (11, "siang"), (16, "sore"), (20, "malam")):
+            self.assertEqual(ajakan.salam(datetime(2027, 1, 3, jam)),
+                             f"Selamat {isi}. Minggu, 3 Januari")
+
+
+class UjiHasil(unittest.TestCase):
+    def test_kalimat(self):
+        hari = date(2027, 3, 1)
+        for tanggal, isi in (("2027-03-01", "Hari ini"), ("2027-02-28", "Kemarin"),
+                             ("2027-02-20", "9 hari lalu"), ("2026-12-05", "05-12-2026")):
+            self.assertEqual(hasil.kapan(tanggal, hari_ini=hari), isi)
+        self.assertEqual((hasil.kapan(""), hasil.kapan("", True)),
+                         ("Belum pernah", "Tidak tercatat"))
+        h = {"lulus": 9, "semua": 13, "tugas": (2, 22), "soal": (54, 65), "ujian": [70, 90, 80],
+             "terakhir": "2027-03-01", "ada": True, "terlemah": "Baca skala DCA",
+             "kesalahan": [("OVP keliru", 2), ("Salah letak koma", 1)]}
+        self.assertEqual(hasil.baris(h, hari), ("9 dari 13", "2 dari 22", "83%  (54 dari 65)",
+                                                "80  (terbaik 90)", "Hari ini"))
+        self.assertEqual(hasil.catatan(h), "Paling perlu dilatih: baca skala DCA. Kesalahan "
+                                           "tersering: OVP keliru (2×), salah letak koma (1×).")
+        nol = {**h, "lulus": 0, "soal": (0, 0), "ujian": [], "tugas": None}
+        self.assertEqual(hasil.baris(nol, hari)[1:4], ("–", "–", "–"))
+        self.assertIn("belum ada soal", hasil.total([nol]))
+        self.assertIn("18 dari 26 pelajaran dan proyek selesai, 130 soal", hasil.total([h, h]))
+
+
+class UjiJendela(unittest.TestCase):
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp())
+        (self.d / "Osiloskop").mkdir()
+        (self.d / "Osiloskop" / "osiloskop.json").write_text(
+            '{"pelajaran": ["panel", "uji"]}', encoding="utf-8")
+        self.w = Jendela(self.d)
+        self.w.setAttribute(Qt.WA_DontShowOnScreen)
+        self.w.resize(1324, 690)
+        self.w.show()
+        for a in self.w.alat.values():
+            a.pemuat.ambil("suara").winsound = None
+
+    def tearDown(self):
+        self.w.close()
+        # Yang dibuang dengan deleteLater dituntaskan sekarang. Tanpa ini, memorinya bisa
+        # dibersihkan Python di tengah tes berikutnya, dan Qt masih memakainya.
+        del self.w
+        QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+        app.processEvents()
+        gc.collect()
+        shutil.rmtree(self.d, ignore_errors=True)
+
+    def test_kemajuan_dipakai_bersama(self):
+        w = self.w
+        self.assertIn("2 dari", w.beranda.kartu["osiloskop"].angka.text())
+        self.assertIn("0 dari", w.beranda.kartu["multimeter"].angka.text())
+        w.beranda.kartu["osiloskop"].tombol.click()
+        osi = w.alat["osiloskop"].jendela
+        self.assertEqual(osi.kunci, "pelajaran")
+        self.assertEqual(osi.sekarang.terbuka.kunci, "tegangan")
+        osi.kemajuan.catat("pelajaran", "tegangan")
+        w.pilih("beranda")
+        self.assertIn("3 dari", w.beranda.kartu["osiloskop"].angka.text())
+        self.assertIn("tegangan", (self.d / "Osiloskop" / "osiloskop.json").read_text("utf-8"))
+
+    def test_folder_setiap_alat(self):
+        """Kemajuan tiap alat ada di foldernya sendiri, dan di luar jika foldernya tidak ada."""
+        d = self.d / "lengkap"
+        for nama in FOLDER:
+            (d / nama).mkdir(parents=True)
+        (d / "Multimeter" / "kemajuan.json").write_text('{"pelajaran": ["mengenal"]}', "utf-8")
+        w = Jendela(d)
+        self.assertEqual([p.parent.name for p in w.berkas.values()], list(FOLDER))
+        self.assertEqual(self.w.berkas["multimeter"].parent, self.d)
+        for folder in folder_kode().values():
+            self.assertTrue((folder / "tampilan.py").exists() or list(folder.glob("*_tampilan.py")))
+        w.close()
+
+    def test_harian_dan_semua_halaman(self):
+        w = self.w
+        w.beranda.kartu["multimeter"].tombol_harian.click()
+        self.assertEqual(w.alat["multimeter"].jendela.kunci, "harian")
+        for kunci in w.alat:
+            w.tombol[kunci].click()
+            alat = w.alat[kunci].jendela
+            self.assertIs(w.tumpukan.currentWidget(), alat)
+            for halaman in alat.halaman:
+                alat.pilih(halaman)
+                QTest.qWait(5)
+                alat.grab()
+
+    def test_beranda(self):
+        """Ajakan, kartu, dan pengaturan geraknya bekerja, dan muat di layar 1366 x 768."""
+        w = self.w
+        b, s = w.beranda, w.beranda.sorotan
+        self.assertEqual((b.ajakan.alat, b.harian), ("osiloskop", "osiloskop"))
+        self.assertLessEqual(w.minimumSizeHint().height(), 680)
+        s.kedua.click()
+        self.assertEqual((w.terbuka, w.alat["osiloskop"].jendela.kunci), ("osiloskop", "harian"))
+        w.pilih("beranda")
+        s.utama.click()
+        self.assertEqual(w.alat["osiloskop"].jendela.sekarang.terbuka.kunci, "tegangan")
+        w.pilih("beranda")
+        QTest.mouseClick(b.kartu["catudaya"], Qt.LeftButton, pos=QPoint(40, 40))     # gambarnya
+        self.assertEqual(w.terbuka, "catudaya")
+        w.pilih("beranda")
+        QTest.qWait(1200)
+        self.assertTrue(all(k.gambar.peta is not None for k in b.kartu.values()))
+        self.assertTrue(s._detak.isActive())
+        w.pilih("setelan")
+        self.assertFalse(s._detak.isActive())                    # diam saat tidak terlihat
+        w.setelan.kotak["gelombang"].click()
+        w.pilih("beranda")
+        self.assertFalse(s._detak.isActive())
+        lain = Jendela(self.d)
+        self.assertFalse(lain.gelombang)
+        lain.close()
+
+    def test_pekan(self):
+        """Kegiatan di alat mana pun langsung terlihat di grafik beranda."""
+        w, grafik = self.w, self.w.beranda.pekan.grafik
+        self.assertEqual(w.beranda.pekan.lama.text(), "0 hari")
+        self.assertFalse(grafik.grab().isNull())                         # minggu yang masih kosong
+        w.pilih("multimeter")
+        k = w.alat["multimeter"].jendela.kemajuan
+        k.catat("OHM", True)
+        k.catat_lulus("bagian")
+        w.pilih("catudaya")
+        w.alat["catudaya"].jendela.kemajuan.catat_baca("volt", False)
+        w.pilih("beranda")
+        self.assertEqual(grafik.daftar[6][1], {"Multimeter": 2, "Catu daya": 1})
+        self.assertEqual(w.beranda.pekan.lama.text(), "1 hari")
+        self.assertFalse(grafik.grab().isNull())
+
+    def test_peralihan(self):
+        """Tampilan lama memudar lalu hilang, dan pilihan mematikannya diingat."""
+        w = self.w
+        lapisan = lambda: [x for x in w.tumpukan.children() if type(x).__name__ == "Lapisan"]
+        w.pilih("osiloskop")
+        w.pilih("beranda")
+        w.pilih("osiloskop")
+        self.assertLessEqual(len([x for x in lapisan() if x.isVisible()]), 1)
+        w.pilih("setelan")
+        QTest.qWait(500)
+        self.assertEqual(lapisan(), [])
+        w.setelan.kotak["peralihan"].click()
+        w.pilih("beranda")
+        self.assertEqual(lapisan(), [])
+        lain = Jendela(self.d)
+        lain.pilih("setelan")
+        self.assertFalse(lain.setelan.kotak["peralihan"].isChecked())
+        self.assertFalse(lain.alat["lab"].pemuat.ambil("peralihan").aktif)
+        lain.close()
+
+    def test_salinan_peralihan(self):
+        """Halaman yang memudar berlatar sama dengan aslinya, supaya tidak berkilat."""
+        w = self.w
+        for gelap in (True, False):
+            w.atur_tema(gelap)
+            w.atur_saklar("peralihan", False)
+            w.pilih("multimeter")
+            j = w.alat["multimeter"].jendela
+            j.pilih("belajar")
+            QTest.qWait(40)
+            t = j.tumpukan
+            sudut = t.mapTo(w, t.rect().bottomRight()) - t.rect().bottomRight()
+            asli = w.grab().toImage().pixelColor(sudut.x() + 2, sudut.y() + t.height() - 3)
+            w.atur_saklar("peralihan", True)
+            j.pilih("kemajuan")
+            salinan = next(x for x in t.children() if type(x).__name__ == "Lapisan").gambar
+            self.assertEqual(salinan.toImage().pixelColor(2, t.height() - 3).name(), asli.name())
+
+    def _isi_kemajuan(self):
+        """Multimeter dan osiloskop punya hasil belajar dan buatan pengguna sendiri."""
+        w = self.w
+        w.pilih("multimeter")
+        k = w.alat["multimeter"].jendela.kemajuan
+        k.catat("OHM", True)
+        k.catat("OHM", False, "koma")
+        k.catat_lulus("bagian")
+        k.tambah_catatan({"tanggal": "2027-01-01", "teks": "baterai 9 V"})
+        k = w.alat["osiloskop"].kemajuan                 # belum dibuka, langsung ke berkasnya
+        k.catat_baca("vpp", True)
+        k.simpan_rakitan("milikku", {"bagian": []})
+
+    def test_hasil_belajar(self):
+        self._isi_kemajuan()
+        w, h = self.w, self.w.setelan.hasil
+        w.pilih("setelan")
+        kolom = lambda i: [h.tabel.item(i, k).text() for k in range(6)]
+        self.assertEqual(kolom(0), ["Multimeter", "1 dari 13", "–", "50%  (1 dari 2)", "–",
+                                    "Hari ini"])
+        self.assertEqual(kolom(1)[1:4], ["2 dari 15", "0 dari 22", "100%  (1 dari 1)"])
+        self.assertEqual(kolom(4)[1:], ["0 dari 9", "0 dari 8", "–", "–", "Belum pernah"])
+        self.assertIn("3 soal dijawab, 67% benar", h.total.text())
+        for i, (kunci, nama, _) in enumerate(h.alat):
+            h.tabel.selectRow(i)
+            self.assertIn(nama.lower(), h.judul.text())
+            kali = 1 if kunci == "lab" else 3            # proyek hanya tulisan, tanpa batang
+            self.assertEqual(len(h.jenis), kali * len(w.alat[kunci].hasil()["jenis"]))
+            self.assertLess(w.setelan.minimumSizeHint().height(), 650, nama)
+            self.assertEqual(h.tombol_ulang.isEnabled(), i < 2, nama)
+
+    def test_atur_ulang(self):
+        """Yang diatur ulang hanya alat yang dipilih, dan cadangannya bisa dipulihkan."""
+        self._isi_kemajuan()
+        w = self.w
+        w.setelan.saklar.emit("suara", False)
+        w.pilih("setelan")
+        w.setelan.hasil.tabel.selectRow(0)
+        w._tanya_ulang = lambda nama: (False, True)
+        w.setelan.hasil.tombol_ulang.click()             # dibatalkan
+        self.assertEqual(list(self.d.glob("*.zip")), [])
+        self.assertEqual(w.alat["multimeter"].hasil()["lulus"], 1)
+        w._tanya_ulang = lambda nama: (True, False)
+        w.setelan.hasil.tombol_ulang.click()
+        k = w.alat["multimeter"].kemajuan
+        self.assertFalse(k.ada_hasil())
+        self.assertEqual((k.per_hari(), len(k.data["catatan"]), k.setelan("suara", True)),
+                         ({}, 1, False))
+        self.assertEqual(w.alat["osiloskop"].hasil()["lulus"], 2)
+        self.assertFalse(w.setelan.hasil.tombol_ulang.isEnabled())
+        self.assertIn("dimulai dari awal", w.kabar.text())
+        lama, = self.d.glob("*.zip")
+        w.pilih("multimeter")                            # jendelanya dibuka lagi dari awal
+        self.assertEqual(w.alat["multimeter"].jendela.kemajuan.jumlah("OHM"), (0, 0))
+        w.pulihkan_cadangan(lama)
+        self.assertEqual(w.alat["multimeter"].hasil()["soal"], (1, 2))
+
+    def test_atur_ulang_semua(self):
+        self._isi_kemajuan()
+        w = self.w
+        w.pilih("setelan")
+        w._tanya_ulang = lambda nama: (True, True)
+        w.setelan.hasil.tombol_semua.click()
+        self.assertFalse(any(a.kemajuan.ada_hasil() for a in w.alat.values()))
+        self.assertEqual((w.alat["multimeter"].kemajuan.data["catatan"],
+                          w.alat["osiloskop"].kemajuan.data["rakitan"]), ([], {}))
+        self.assertFalse(w.setelan.hasil.tombol_semua.isEnabled())
+        # Cadangan yang gagal ditulis membatalkan semuanya.
+        self._isi_kemajuan()
+        asli, cadangan.simpan = cadangan.simpan, lambda *_: (_ for _ in ()).throw(OSError())
+        try:
+            w.atur_ulang(["multimeter"], "multimeter")
+        finally:
+            cadangan.simpan = asli
+        self.assertTrue(w.alat["multimeter"].kemajuan.ada_hasil())
+        self.assertIn("tidak ada yang diatur ulang", w.kabar.text())
+
+    def test_saklar(self):
+        """Suara dan gerak arus berlaku di alat yang sudah dan yang belum dibuka."""
+        w = self.w
+        w.pilih("osiloskop")
+        w.pilih("setelan")
+        self.assertTrue(all(k.isChecked() for k in w.setelan.kotak.values()))
+        for kunci in ("suara", "arus"):
+            w.setelan.kotak[kunci].click()
+        osi = w.alat["osiloskop"].jendela
+        self.assertEqual((osi.suara.aktif, osi.alat.arus_terlihat), (False, False))
+        for kunci in ("multimeter", "lab"):
+            self.assertFalse(w.alat[kunci].buka().suara.aktif, kunci)
+        self.assertFalse(w.alat["lab"].jendela.alat.arus_terlihat)
+        osi.tombol_suara.click()                         # satu alat dinyalakan lagi dari panelnya
+        w.pilih("setelan")
+        self.assertFalse(w.setelan.kotak["suara"].isChecked())
+        w.setelan.kotak["suara"].click()
+        self.assertTrue(w.alat["multimeter"].jendela.suara.aktif)
+
+    def test_warna_tabel(self):
+        """Tabelnya ikut gelap, juga jika temanya sudah berganti sebelum halamannya dibuka."""
+        for awal, ditukar in ((True, False), (False, False), (True, True), (False, True)):
+            (self.d / "tampilan.json").write_text(json.dumps({"gelap": awal, "peralihan": False}))
+            lain = Jendela(self.d)
+            lain.setAttribute(Qt.WA_DontShowOnScreen)
+            lain.resize(1324, 690)
+            lain.show()
+            if ditukar:
+                lain.tombol_tema.click()
+            lain.pilih("setelan")
+            QTest.qWait(30)
+            t = lain.setelan.hasil.tabel
+            latar = t.viewport().grab().toImage().pixelColor(t.width() - 40, 5 * 38 - 60)
+            self.assertEqual(latar.lightness() < 128, awal != ditukar, (awal, ditukar))
+            lain.close()
+
+    def test_pilih_tema(self):
+        w, tombol = self.w, self.w.setelan.tombol_tema
+        w.pilih("setelan")
+        self.assertTrue(tombol["terang"].isChecked())
+        tombol["gelap"].click()
+        self.assertTrue(w.gelap)
+        w.tombol_tema.click()                            # dari rel, tombol di halaman ini mengikuti
+        self.assertTrue(tombol["terang"].isChecked())
+        asli = jendela.windows_gelap
+        try:
+            jendela.windows_gelap = lambda: True
+            tombol["windows"].click()
+            self.assertTrue(w.gelap and w.ikut_windows)
+            jendela.windows_gelap = lambda: False        # Windows berganti sebelum dibuka lagi
+            lain = Jendela(self.d)
+            self.assertFalse(lain.gelap)
+            lain.pilih("setelan")
+            self.assertTrue(lain.setelan.tombol_tema["windows"].isChecked())
+            lain.close()
+        finally:
+            jendela.windows_gelap = asli
+
+    def test_perbesaran(self):
+        """Titik di bawah mouse tidak bergeser, dan mejanya tidak pernah lepas dari kanvas."""
+        for kunci in ("osiloskop", "catudaya", "multimeter", "pembangkit"):
+            self.w.pilih(kunci)
+            a = self.w.alat[kunci].jendela.alat
+            z, titik = a.lensa, QPointF(500, 330)
+            tetap = (titik - a._geser) / a._skala
+            for kali in (1.2, 1.7, 2.6):
+                z.atur(kali, titik)
+                beda = tetap * a._skala + a._geser - titik
+                self.assertLess(beda.manhattanLength(), 3, (kunci, kali))
+            for sudut in (QPointF(0, 0), QPointF(a.width(), a.height())):
+                z.pusat = sudut * 9 - QPointF(4000, 3000)
+                z.terapkan()
+                meja = QRectF(a._geser.x(), a._geser.y(), z.lebar * a._skala, z.tinggi * a._skala)
+                self.assertTrue(meja.adjusted(-1, -1, 1, 1).contains(QRectF(a.rect())), kunci)
+            self.assertTrue(z.tombol.isVisible())
+            z.atur(99)
+            self.assertLess(z.kali, 4)
+            z.tombol.click()
+            self.assertEqual((z.kali, z.tombol.isVisible()), (1.0, False))
+
+    def test_meja_lab(self):
+        w = self.w
+        self.assertIn("0 dari 9 proyek", w.beranda.kartu["lab"].angka.text())
+        self.assertTrue(w.beranda.kartu["lab"].tombol_harian.isHidden())
+        w.beranda.kartu["lab"].tombol.click()
+        lab = w.alat["lab"].jendela
+        self.assertEqual((w.terbuka, lab.kunci), ("lab", "proyek"))
+        lab.kemajuan.data["proyek"]["led"] = {"tanggal": "2026-12-27", "nilai": [], "kurva": []}
+        w.pilih("beranda")
+        self.assertIn("1 dari 9 proyek", w.beranda.kartu["lab"].angka.text())
+
+    def test_menu_multimeter(self):
+        """Menu batas ukur memakai tema yang sama, bekerja dengan klik, dan tidak menumpuk."""
+        w = self.w
+        w.atur_tema(True)
+        w.pilih("lab")
+        j = w.alat["lab"].jendela
+        j.pilih("lab")
+        m = j.alat.layar_meter
+        for induk, anak in (("DCA", "DCA 25m"), ("Ω", "Ω ×100")):
+            m._buka_menu()
+            menu = QApplication.activePopupWidget()
+            self.assertLess(menu.grab().toImage().pixelColor(6, menu.height() // 2).lightness(), 100)
+            a = next(a for a in menu.actions() if a.text() == induk)
+            QTest.mouseClick(menu, Qt.LeftButton, pos=menu.actionGeometry(a).center())
+            QTest.qWait(300)
+            b = next(b for b in a.menu().actions() if b.text() == anak)
+            QTest.mouseClick(a.menu(), Qt.LeftButton, pos=a.menu().actionGeometry(b).center())
+            QTest.qWait(60)
+            self.assertEqual(j.alat.meter_lab.nama, anak)
+        self.assertEqual([x for x in j.children() if isinstance(x, QMenu)], [])
+
+    def test_tema(self):
+        """Tema gelap berlaku di semua alat, diingat, dan bisa diganti dari panel mana pun."""
+        w = self.w
+        w.tombol["multimeter"].click()
+        w.tombol_tema.click()
+        w.tombol["catudaya"].click()                     # dibuka setelah temanya berganti
+        for kunci in ("multimeter", "catudaya"):
+            self.assertIn("#262e35", w.alat[kunci].jendela.styleSheet(), kunci)
+        self.assertIn("#262e35", w.beranda.styleSheet())
+        lain = Jendela(self.d)
+        self.assertTrue(lain.gelap)
+        lain.close()
+        w.alat["catudaya"].jendela.tombol_tema.click()
+        self.assertFalse(w.gelap)
+        for a in ("multimeter", "catudaya"):
+            self.assertNotIn("#262e35", w.alat[a].jendela.styleSheet())
+        (self.d / "tampilan.json").write_text("rusak", encoding="utf-8")
+        self.assertFalse(w._setelan("gelap", False))
+
+    def test_cadangan(self):
+        """Simpan, ubah kemajuannya, lalu pulihkan: kembali seperti semula."""
+        w, zip_ = self.w, self.d / "c.zip"
+        w.alat["osiloskop"].buka()
+        kartu = self.d / "Osiloskop" / "kartu_sd"
+        kartu.mkdir(exist_ok=True)
+        (kartu / "A0001.CSV").write_text("isi", encoding="utf-8")
+        w.simpan_cadangan(zip_)
+        self.assertIn("Kemajuan 1 alat", w.kabar.text())
+        w.alat["osiloskop"].jendela.kemajuan.catat("pelajaran", "tegangan")
+        (kartu / "A0001.CSV").write_text("berubah", encoding="utf-8")
+        w.pulihkan_cadangan(zip_)
+        self.assertIsNone(w.alat["osiloskop"].jendela)
+        self.assertIn("2 dari", w.beranda.kartu["osiloskop"].angka.text())
+        self.assertEqual((kartu / "A0001.CSV").read_text("utf-8"), "isi")
+        lama, = self.d.glob("Sebelum dipulihkan*.zip")
+        _, isi = cadangan.periksa(lama, w.berkas)    # yang tertimpa masih bisa diambil lagi
+        self.assertIn(b"tegangan", isi["osiloskop"]["osiloskop.json"])
+
+    def test_cadangan_ditolak(self):
+        asli = (self.d / "Osiloskop" / "osiloskop.json").read_bytes()
+        info = json.dumps({"ciri": cadangan.CIRI, "versi": 1, "waktu": "2026-12-27T10:00:00"})
+        for i, isi in enumerate((
+                {"a.txt": "x"}, {"isi.json": "{}"},
+                {"isi.json": info, "../jahat.py": "x"},
+                {"isi.json": info, "osiloskop/../../jahat.py": "x"},
+                {"isi.json": info, "osiloskop/main.py": "x"},
+                {"isi.json": info, "lain/lain.json": "{}"},
+                {"isi.json": info, "osiloskop/osiloskop.json": "bukan json"},
+                {"isi.json": info, "osiloskop/osiloskop.json": "[1]"})):
+            f = self.d / f"{i}.zip"
+            with zipfile.ZipFile(f, "w") as z:
+                for nama, teks in isi.items():
+                    z.writestr(nama, teks)
+            with self.assertRaises(cadangan.CadanganRusak, msg=str(isi)):
+                cadangan.pulihkan(f, self.w.berkas, self.d)
+        (self.d / "bukan.zip").write_text("x", encoding="utf-8")
+        self.w.pulihkan_cadangan(self.d / "bukan.zip")
+        self.assertIn("bukan cadangan", self.w.kabar.text())
+        self.assertEqual((self.d / "Osiloskop" / "osiloskop.json").read_bytes(), asli)
+        self.assertEqual(list(self.d.glob("Sebelum*")), [])
+
+    def test_pencatat(self):
+        w = self.w
+        w.pencatat.pantau(w)
+        w.tombol["osiloskop"].click()
+        # Jendela uji tersembunyi, jadi Qt tidak meneruskan klik ini ke tombolnya.
+        for jenis, tombol in ((QEvent.MouseButtonPress, Qt.LeftButton),
+                              (QEvent.MouseButtonRelease, Qt.NoButton)):
+            app.sendEvent(w.windowHandle(), QMouseEvent(jenis, QPointF(25, 128), Qt.LeftButton,
+                                                        tombol, Qt.NoModifier))
+        self.assertTrue(any("tekan kiri (25, 128)" in x for x in w.pencatat.kejadian),
+                        w.pencatat.kejadian)
+        try:
+            raise RuntimeError("uji coba")
+        except RuntimeError as e:
+            w.pencatat.galat(type(e), e, e.__traceback__)
+        self.assertIn("Ada masalah", w.kabar.text())
+        teks = (self.d / "catatan_galat.txt").read_text(encoding="utf-8")
+        for isi in ("RuntimeError: uji coba", "Dibuka: osiloskop, pelajaran", "tekan kiri (25, 128)",
+                    "uji.py"):
+            self.assertIn(isi, teks)
+        w.tombol["setelan"].click()
+        self.assertIn("1 masalah tercatat", w.setelan.masalah.text())
+        w.simpan_catatan(self.d / "catatan.txt")
+        self.assertIn("uji coba", (self.d / "catatan.txt").read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()

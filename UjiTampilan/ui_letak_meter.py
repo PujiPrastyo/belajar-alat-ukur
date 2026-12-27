@@ -1,0 +1,12 @@
+exec(open("dasar_lab.py", encoding="utf-8").read())
+m = L.layar_meter; w.pilih("lab"); tunggu(300); foto("q1"); cek("di panel", w.letak_meter is None and m.isVisible() and m.x() > 930 and m.geometry().bottom() < 650, m.geometry())
+def seret(a, b):
+    def e(t, x, y, bt): q = QPointF(m.mapFrom(w, QPoint(round(x), round(y)))); app.sendEvent(m, QMouseEvent(t, q, Qt.LeftButton if t != QEvent.MouseMove else Qt.NoButton, bt, Qt.NoModifier))
+    e(QEvent.MouseButtonPress, *a, Qt.LeftButton)
+    for k in range(1, 11): e(QEvent.MouseMove, a[0] + (b[0] - a[0]) * k / 10, a[1] + (b[1] - a[1]) * k / 10, Qt.LeftButton)
+    e(QEvent.MouseButtonRelease, *b, Qt.NoButton)
+c = m.geometry(); seret((c.x() + 60, c.y() + 40), (420, 300)); tunggu(60); cek("di meja", w.letak_meter == [m.x(), m.y()] and m.x() < 600 and w.dok.isHidden(), (w.letak_meter, m.geometry())); foto("q2")
+w.pilih("kurva"); cek("tetap di meja", m.isVisible()); w.pilih("proyek"); H["proyek"].mulai(proyek.LED); tunggu(50); cek("tetap terlihat di proyek", m.isVisible())
+c = m.geometry(); seret((c.x() + 60, c.y() + 40), (1100, 500)); tunggu(60); cek("kembali ke panel", w.letak_meter is None and not m.isVisible(), (w.letak_meter, m.isVisible())); H["proyek"].nomor = 3; H["proyek"]._buka_langkah(); tunggu(60); cek("muncul saat perlu", m.isVisible() and w.dok.isVisible()); foto("q3"); w.pilih("kurva"); tunggu(40); cek("sembunyi di kurva", not m.isVisible())
+w.pilih("lab"); tunggu(40); next(a for a in m.buat_menu().actions() if a.text() == "ACV otomatis").trigger(); cek("ACV", L.meter_lab.mode == "ACV"); print(hasil, len(errs))
+import psu; w.tombol_lihat["psu"].click(); tunggu(100); foto("q4")

@@ -1,0 +1,18 @@
+exec(open("dasar_lab.py", encoding="utf-8").read())
+import peralihan; b = H["lab"]; w.pilih("lab"); b._buka(("contoh", "opamp")); tunggu(250)
+def roda_c(a, x, y, d): app.sendEvent(a, QWheelEvent(P(a, x, y), QPointF(a.mapToGlobal(P(a, x, y).toPoint())), QPoint(), QPoint(0, 120 * d), Qt.NoButton, Qt.ControlModifier, Qt.NoScrollPhase, False))
+def kanan(a, x, y, ke=None):
+    p = P(a, x, y); app.sendEvent(a, QMouseEvent(QEvent.MouseButtonPress, p, Qt.RightButton, Qt.RightButton, Qt.NoModifier))
+    for k in range(1, 7) if ke else (): app.sendEvent(a, QMouseEvent(QEvent.MouseMove, QPointF(p.x() + ke[0] * k / 6, p.y() + ke[1] * k / 6), Qt.NoButton, Qt.RightButton, Qt.NoModifier))
+    app.sendEvent(a, QMouseEvent(QEvent.MouseButtonRelease, p if not ke else QPointF(p.x() + ke[0], p.y() + ke[1]), Qt.RightButton, Qt.NoButton, Qt.NoModifier))
+hasil0 = L.r.hasil; bagian = L.r.papan.bagian; n = next(i for i, z in enumerate(bagian) if z.jenis == "U"); lama = gb.tata(L.r.papan).pusat[:]; x, y = gb.tengah(L.r.papan, n)
+tarik(S, (x + 12, y), (x + 212, y + 22)); baru = gb.tata(L.r.papan).pusat; cek("IC bergeser", abs(baru[n][0] - x - 200) <= 10 and [p for i, p in enumerate(baru) if i != n] == [p for i, p in enumerate(lama) if i != n], (lama[n], baru[n])); cek("rangkaian tidak dihitung ulang", L.r.hasil is hasil0); foto("j1"); cek("arus op-amp tetap ada", max(map(abs, L.r.arus(n)[0])) > 1e-4)
+i = next(k for k, z in enumerate(bagian) if z.jenis == "R"); a0 = L.r.papan.bagian[i].letak[2]; kanan(S, *gb.tengah(L.r.papan, i)); cek("diputar", L.r.papan.bagian[i].letak[2] == (a0 + 1) % 4, (a0, L.r.papan.bagian[i].letak))
+b.tombol_urung.click(); cek("urungkan putaran", L.r.papan.bagian[i].letak[2] == a0); b.tombol_urung.click(); cek("urungkan geser", all(z.letak is None for z in L.r.papan.bagian))
+x, y = gb.tengah(L.r.papan, n); klik(S, x + 5, y); cek("klik biasa hanya memilih", b.terpilih == n and all(z.letak is None for z in L.r.papan.bagian)); tarik(S, (x, y), (x + 100, y)); b.simpan("letak"); b._buka(("kosong", "")); b._buka(("saya", "letak")); cek("letak tersimpan", gb.tata(L.r.papan).pusat[n][0] > x + 80, gb.tata(L.r.papan).pusat[n]); b._siapkan_menu(); cek("menu rapikan", b.aksi["rapikan"].isEnabled()); b.aksi["rapikan"].trigger(); cek("rapi lagi", all(z.letak is None for z in L.r.papan.bagian))
+# perbesaran
+roda_c(S, 300, 560, 4); cek("diperbesar", 1.6 < S.lensa.kali < 1.9 and S.lensa.tombol.isVisible(), S.lensa.kali); q = S._ke_gambar(QMouseEvent(QEvent.MouseMove, P(S, 300, 560), Qt.NoButton, Qt.NoButton, Qt.NoModifier)); tunggu(80); foto("j2"); g0 = QPointF(S._geser); kanan(S, 300, 560, (80, -40)); cek("digeser", S._geser.x() - g0.x() > 60, (g0, S._geser)); x, y = gb.tengah(L.r.papan, n); klik(S, x, y); cek("klik tetap tepat", b.terpilih == n); S.tekan("CH2"); S.lensa.tombol.click(); cek("semula", S.lensa.kali == 1.0 and not S.lensa.tombol.isVisible())
+b.aksi["perbesar"].trigger(); tunggu(60); foto("j3"); cek("perbesar papan", S.lensa.kali > 1.2, S.lensa.kali); b._siapkan_menu(); cek("tulisan menu", b.aksi["perbesar"].text() == "Ukuran semula"); b.aksi["perbesar"].trigger()
+for t, k in (("psu", U), ("sfg", F)): w.tombol_lihat[t].click(); tunggu(250); roda_c(k, 500, 300, 3); cek("perbesar " + t, k.lensa.kali > 1.4); tunggu(60); foto("j_" + t); k.lensa.semula()
+w.tombol_lihat["papan"].click(); b.pengeras.dengar = lambda i: hasil.append(i); b.aksi["dengar1"].trigger(); cek("menu dengar", hasil[-1] == 1); b.aksi["arus"].trigger(); cek("arus mati", not L.arus_terlihat); b.aksi["arus"].trigger(); b.tombol_lain.menu().popup(w.mapToGlobal(QPoint(960, 420))); tunggu(60); b.tombol_lain.menu().grab().save("j_menu.png"); b.tombol_lain.menu().hide(); foto("j4")
+print(hasil[:2], len(errs), "peralihan", peralihan.aktif)

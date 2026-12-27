@@ -1,0 +1,25 @@
+# Kemajuan belajar dan pilihan pribadi
+/Multimeter/kemajuan*.json
+/Osiloskop/osiloskop*.json
+/Pembangkit/pembangkit*.json
+/CatuDaya/catudaya*.json
+/Lab/lab*.json
+tampilan.json
+catatan_galat.txt
+kartu_sd/
+usb/
+catatan_foto/
+Sebelum *.zip
+Kemajuan alat ukur*.zip
+
+# Hasil yang bisa dibuat ulang
+*.exe
+*.pdf
+__pycache__/
+*.pyc
+*.tmp
+*.spec
+build/
+dist/
+.venv/
+venv/

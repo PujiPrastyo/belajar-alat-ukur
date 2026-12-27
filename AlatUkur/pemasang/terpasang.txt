@@ -1,0 +1,4 @@
+Jangan hapus berkas ini.
+
+Berkas ini menandai bahwa Belajar Alat Ukur dipasang dengan installer, jadi kemajuan belajarnya
+disimpan di %LOCALAPPDATA%\BelajarAlatUkur dan bukan di folder ini.
