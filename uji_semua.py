@@ -1,6 +1,6 @@
 """Menjalankan semua tes proyek ini, beberapa sekaligus. Jalankan: python uji_semua.py
 
-    python uji_semua.py logika        hanya tes tanpa jendela (sekitar 2 menit)
+    python uji_semua.py logika        hanya tes tanpa jendela (sekitar 1 menit)
     python uji_semua.py tampilan      hanya tes yang mengoperasikan jendelanya
     python uji_semua.py kontras       hanya yang namanya mengandung kata ini
 

@@ -37,7 +37,7 @@ Osiloskop dan multimeter juga bisa dibuka sendiri lewat `Osiloskop/main.py` dan
 python uji_semua.py
 ```
 
-Menjalankan tes logika dan uji tampilan, beberapa sekaligus. Tidak ada jendela yang muncul, dan
+Menjalankan tes logika dan uji tampilan, beberapa sekaligus, sekitar empat menit. Tidak ada jendela yang muncul, dan
 kemajuan belajar tidak disentuh. Tambahkan `logika`, `tampilan`, atau potongan nama untuk
 menjalankan sebagian saja.
 
