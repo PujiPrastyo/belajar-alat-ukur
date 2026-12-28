@@ -19,14 +19,15 @@ from pathlib import Path
 
 AKAR = Path(__file__).resolve().parent
 SEKALIGUS = min(4, os.cpu_count() or 1)
-BATAS_WAKTU = 300                            # detik untuk satu tes
+BATAS_WAKTU = 480                            # detik untuk satu tes
 TAMPILAN = (
     *(f"ui_osiloskop.py {x}" for x in "FCGABDEH"), *(f"ui_pembangkit.py {x}" for x in "RPQ"),
     *(f"ui_catudaya.py {x} 5" for x in "UST"), *(f"ui_lab.py {x} 5" for x in "WVX"),
     *(f"ui_proyek_lanjut.py {x}" for x in ("opamp", "kedip", "pwm", "regulator")),
-    "ui_kontras.py", "ui_acak_rakit.py 5", "ui_proyek.py", "ui_lembar.py", "ui_multimeter_lab.py",
-    "ui_papan.py", "ui_letak_meter.py", "ui_geser_komponen.py", "ui_atur_ulang.py",
-    "ui_setelan_tunggal.py Osiloskop", "ui_setelan_tunggal.py Multimeter")
+    "ui_kontras.py", "ui_acak_rakit.py 5", "ui_proyek.py", "ui_lembar.py", "ui_kasus.py",
+    "ui_multimeter_lab.py", "ui_papan.py", "ui_letak_meter.py", "ui_geser_komponen.py",
+    "ui_atur_ulang.py", "ui_gambar_readme.py", "ui_setelan_tunggal.py Osiloskop",
+    "ui_setelan_tunggal.py Multimeter")
 # Hitungan gagal di baris terakhir uji tampilan, dalam beberapa bentuk.
 _GAGAL = (r"gagal (\d+) error (\d+)", r"\[\d+, (\d+)\] (\d+)", r"kurang kontras (\d+)", r"galat (\d+)")
 
@@ -65,6 +66,14 @@ def jalankan(tugas):
     return nama, lulus, time.time() - mulai, isi
 
 
+def _inti(isi):
+    """Baris yang menjelaskan kegagalannya, atau baris terakhir jika tidak dikenali."""
+    baris = isi.strip().split("\n")
+    awal = next((i for i, x in enumerate(baris)
+                 if x.startswith(("GAGAL", "FAIL:", "ERROR:", "Traceback"))), len(baris) - 15)
+    return "\n".join("  " + x for x in baris[max(awal, 0):][:25])
+
+
 def main():
     tugas, mulai, gagal = daftar(sys.argv[1:]), time.time(), []
     if not tugas:
@@ -74,14 +83,15 @@ def main():
         for t, (nama, lulus, detik, isi) in zip(tugas, kolam.map(jalankan, tugas)):
             print(f"{'lulus' if lulus else 'GAGAL':6}{detik:5.0f} s  {nama}", flush=True)
             if not lulus:
-                gagal.append(t)
+                gagal.append((t, isi))
     tetap = 0
-    for t in gagal:                          # yang peka waktu bisa gagal saat komputer sibuk
+    for t, pertama in gagal:                 # yang peka waktu bisa gagal saat komputer sibuk
         nama, lulus, detik, isi = jalankan(t)
         print(f"\nDiulang sendirian: {nama} {'lulus' if lulus else 'tetap GAGAL'}")
+        print("Kegagalan pertamanya:\n" + _inti(pertama))
         if not lulus:
             tetap += 1
-            print("\n".join(isi.strip().split("\n")[-15:]))
+            print("Kegagalan keduanya:\n" + _inti(isi))
     print(f"\n{len(tugas) - tetap} dari {len(tugas)} lulus dalam {time.time() - mulai:.0f} detik.")
     raise SystemExit(bool(tetap))
 

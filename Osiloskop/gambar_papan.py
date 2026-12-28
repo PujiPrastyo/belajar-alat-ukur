@@ -103,8 +103,9 @@ def berkedip(r):
     """Nomor LED yang nyala-matinya cukup lambat untuk terlihat."""
     if r.frek >= LAMBAT:
         return ()
-    return tuple(i for i, b in enumerate(r.papan.bagian) if b.jenis == "L" and max(
-        r.arus_ingat(i)) > 1e-3 and min(r.arus_ingat(i)) < 0.6 * max(r.arus_ingat(i)))
+    return tuple(i for i, b in enumerate(r.papan.bagian)
+                 if b.jenis == "L" and i not in r.rusak and max(r.arus_ingat(i)) > 1e-3
+                 and min(r.arus_ingat(i)) < 0.6 * max(r.arus_ingat(i)))
 
 
 def led_bergerak(p, r, terpilih, t):
@@ -272,7 +273,10 @@ class GerakArus:
         self.r, self.fase, self.lalu = None, {}, None
 
     def maju(self, r, kini):
-        """True jika ada titik yang bergerak."""
+        """True jika ada titik yang bergerak. Tidak ada saat rusak, supaya kerusakannya dicari."""
+        if r.rusak:
+            ada, self.r, self.fase = bool(self.fase), r.hasil, {}
+            return ada
         if r.hasil is not self.r:
             self.r, self.fase = r.hasil, {}
         dt = 0.0 if self.lalu is None else min(kini - self.lalu, 0.1)
@@ -402,7 +406,7 @@ def _badan(p, r, i, terpilih, t=None):
         if arah > 1:                         # dicerminkan, supaya cahayanya tetap dari atas
             p.scale(-1, 1)
         if b.jenis == "L":
-            _led(p, arah, terpilih, r.ringkas(i)[1] if t is None else r.arus_saat(i, t))
+            _led(p, arah, terpilih, r.arus_led(i, t))
         else:
             _BADAN[b.jenis](p, b, arah, terpilih)
     p.restore()

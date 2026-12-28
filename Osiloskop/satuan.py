@@ -7,7 +7,7 @@ _PIKO = (1e-12, "p")
 # Cara menulis jawaban, untuk ditampilkan saat isiannya tidak terbaca.
 CONTOH = {"s": "1 ms atau 250 us", "V": "3,2 atau 200 mV", "Hz": "2,5 kHz", "%": "25",
           "A": "0,5 atau 20 mA", "W": "1,5 atau 90 mW", "Ω": "680 atau 4,7k",
-          "F": "100 nF atau 220 uF"}
+          "F": "100 nF atau 220 uF", "H": "470 uH atau 1,5 mH", "": "0,05"}
 
 
 def layar(x, satuan, angka=3):
@@ -46,11 +46,12 @@ def tulis(x, satuan, angka=3):
 
 
 _POLA = re.compile(r"([-−+]?)\s*(\d+(?:[.,]\d*)?|[.,]\d+)\s*([GMkKmuµμnp]?)\s*"
-                   r"((?i:vpp|v|hz|s|detik|%|°|derajat|div|kotak|ohm|ω|f|a|w))?")
+                   r"((?i:vpp|v|hz|s|detik|%|°|derajat|div|kotak|ohm|ω|f|a|w|h))?")
 _KALI = {"": 1, "G": 1e9, "M": 1e6, "k": 1e3, "K": 1e3, "m": 1e-3, "u": 1e-6, "µ": 1e-6,
          "μ": 1e-6, "n": 1e-9, "p": 1e-12}
 _SATUAN = {"vpp": "V", "v": "V", "hz": "Hz", "s": "s", "detik": "s", "%": "%", "°": "°",
-           "derajat": "°", "div": "div", "kotak": "div", "ohm": "Ω", "ω": "Ω", "f": "F", "a": "A", "w": "W"}
+           "derajat": "°", "div": "div", "kotak": "div", "ohm": "Ω", "ω": "Ω", "f": "F", "a": "A", "w": "W",
+           "h": "H"}
 
 
 class SatuanSalah(ValueError):

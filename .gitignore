@@ -1,6 +1,9 @@
 # Kemajuan belajar dan pilihan pribadi
 /Multimeter/kemajuan*.json
+/MultimeterDigital/digital*.json
+/LcrMeter/lcr*.json
 /Osiloskop/osiloskop*.json
+/LogicAnalyzer/logika*.json
 /Pembangkit/pembangkit*.json
 /CatuDaya/catudaya*.json
 /Lab/lab*.json

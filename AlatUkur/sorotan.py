@@ -17,16 +17,19 @@ QPushButton { font-family: "Segoe UI"; font-size: 15px; border-radius: 10px; pad
 #utama:hover { background: #dff3f6; border-color: #dff3f6; }
 #kedua { background: rgba(255, 255, 255, 26); color: white; border: 1px solid #5d8d97; }
 #kedua:hover { background: rgba(255, 255, 255, 52); }
+#cari { background: rgba(10, 34, 42, 150); color: #d5e9ec; border: 1px solid #5d8d97;
+        font-size: 14px; padding: 6px 14px; }
+#cari:hover { background: rgba(255, 255, 255, 40); }
 QPushButton:focus { border: 2px solid #ffd45c; }
 """
 SUDUT = 20
 
 
 class Sorotan(QWidget):
-    def __init__(self, saat_utama, saat_harian):
+    def __init__(self, saat_utama, saat_harian, saat_cari):
         super().__init__()
         self.setStyleSheet(GAYA)
-        self.setMinimumHeight(222)
+        self.setMinimumHeight(204)
         self.setMaximumHeight(320)
         self.warna, self.bergerak, self._latar = QColor("#ffd45c"), True, None
         self._jam = QElapsedTimer()
@@ -38,13 +41,17 @@ class Sorotan(QWidget):
         self.judul.setWordWrap(True)
         self.rinci.setWordWrap(True)
         self.utama, self.kedua = QPushButton(objectName="utama"), QPushButton(objectName="kedua")
-        for t, saat in ((self.utama, saat_utama), (self.kedua, saat_harian)):
+        self.cari = QPushButton("Cari materi   Ctrl+K", objectName="cari")
+        for t, saat in ((self.utama, saat_utama), (self.kedua, saat_harian), (self.cari, saat_cari)):
             t.setCursor(Qt.PointingHandCursor)
             t.clicked.connect(lambda _, saat=saat: saat())
         isi = QVBoxLayout(self)
         isi.setContentsMargins(30, 20, 30, 24)
         isi.setSpacing(4)
-        isi.addWidget(self.salam)
+        atas = QHBoxLayout()
+        atas.addWidget(self.salam, 1)
+        atas.addWidget(self.cari)
+        isi.addLayout(atas)
         isi.addStretch(2)
         isi.addWidget(self.judul)
         isi.addWidget(self.rinci)

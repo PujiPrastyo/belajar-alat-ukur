@@ -74,6 +74,46 @@ def periksa(asal, berkas):
         raise CadanganRusak(str(e)) from e
 
 
+def baca_folder(folder, berkas, subfolder):
+    """Kemajuan di folder aplikasi yang lama, berbentuk sama dengan isi periksa().
+
+    subfolder: {kunci alat: nama foldernya}. Kemajuannya di sana, atau langsung di folder itu.
+    Berkasnya hanya dibaca. {} jika tidak ada satu pun.
+    """
+    lama = {}
+    for kunci, p in berkas.items():
+        for calon in (Path(folder) / subfolder[kunci] / p.name, Path(folder) / p.name):
+            if calon.is_file():
+                lama[kunci] = calon
+                break
+    try:
+        isi = _isi(lama)
+        if sum(p.stat().st_size for _, _, p in isi) > BATAS_UKURAN:
+            raise CadanganRusak("ukuran")
+        hasil = {}
+        for kunci, nama, p in isi:
+            hasil.setdefault(kunci, {})[nama] = p.read_bytes()
+        for kunci, p in lama.items():
+            if not isinstance(json.loads(hasil[kunci][p.name]), dict):
+                raise CadanganRusak(p.name)
+        return hasil
+    except CadanganRusak:
+        raise
+    except (OSError, ValueError) as e:
+        raise CadanganRusak(str(e)) from e
+
+
+def ada_isi(data):
+    """data: kemajuan satu alat. Setelan saja belum dihitung sebagai kemajuan."""
+    return any(nilai for kunci, nilai in data.items() if kunci != "setelan")
+
+
+def berisi(isi, berkas):
+    """Alat yang kemajuannya tidak kosong, dari hasil periksa() atau baca_folder()."""
+    return [kunci for kunci, daftar in isi.items() if berkas[kunci].name in daftar
+            and ada_isi(json.loads(daftar[berkas[kunci].name]))]
+
+
 def _sah(bagian, berkas):
     """Hanya berkas kemajuan dan isi folder data yang boleh ditulis, tidak ke tempat lain."""
     if len(bagian) < 2 or bagian[0] not in berkas or any(
@@ -91,11 +131,19 @@ def pulihkan(asal, berkas, folder):
     _, isi = periksa(asal, berkas)           # diperiksa seluruhnya sebelum ada yang ditulis
     lama = Path(folder) / f"Sebelum dipulihkan {datetime.now():%Y-%m-%d %H.%M.%S}.zip"
     simpan(lama, berkas)
+    tulis(isi, berkas)
+    return lama
+
+
+def tulis(isi, berkas):
+    """isi: hasil periksa() atau baca_folder(). Alat yang tidak disebut dibiarkan."""
     for kunci, daftar in isi.items():
         for nama, data in daftar.items():
             tujuan = berkas[kunci].parent / nama
             tujuan.parent.mkdir(parents=True, exist_ok=True)
             sementara = tujuan.with_name(tujuan.name + ".tmp")
-            sementara.write_bytes(data)
-            os.replace(sementara, tujuan)
-    return lama
+            try:
+                sementara.write_bytes(data)
+                os.replace(sementara, tujuan)
+            finally:
+                sementara.unlink(missing_ok=True)

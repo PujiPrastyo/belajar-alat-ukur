@@ -330,7 +330,7 @@ def baca_layar(m):
 
 def tanda_tangan(r):
     """Ciri rangkaian dan titik ukurnya, supaya titik dari rangkaian lain tidak tercampur."""
-    return [b.listrik for b in r.papan.bagian]
+    return [b.listrik for b in r.komponen]
 
 
 class HalamanKurva(Halaman):

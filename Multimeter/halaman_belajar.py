@@ -21,6 +21,7 @@ from widget import Daftar, PilihanGanda, Umpan, label, tombol
 # --- Jalur belajar -------------------------------------------------------
 
 class Belajar(Halaman):
+    DAFTAR = pelajaran.DAFTAR
     mulai = pyqtSignal(object)  # Pelajaran yang latihannya dibuka
 
     def __init__(self, alat, kemajuan):
@@ -35,7 +36,7 @@ class Belajar(Halaman):
         self.status = label(nama="redup")
         kotak.addWidget(self.status)
         self.tombol = []
-        for p in pelajaran.DAFTAR:
+        for p in self.DAFTAR:
             t = tombol("", lambda p=p: self.buka(p), "pelajaran")
             self.tombol.append(t)
             kotak.addWidget(t)
@@ -57,18 +58,18 @@ class Belajar(Halaman):
 
     def boleh(self, i):
         """Pelajaran terbuka jika sudah lulus, atau semua sebelumnya sudah lulus."""
-        return self.kemajuan.lulus(pelajaran.DAFTAR[i].kunci) or all(
-            self.kemajuan.lulus(p.kunci) for p in pelajaran.DAFTAR[:i])
+        return self.kemajuan.lulus(self.DAFTAR[i].kunci) or all(
+            self.kemajuan.lulus(p.kunci) for p in self.DAFTAR[:i])
 
     def masuk(self):
         self.alat.sorot(None)
         self.alat.putar(meter.INDEKS_OFF)
         self.alat.pasang(None)
-        lulus = sum(self.kemajuan.lulus(p.kunci) for p in pelajaran.DAFTAR)
+        lulus = sum(self.kemajuan.lulus(p.kunci) for p in self.DAFTAR)
         self.judul.setText("Jalur belajar")
-        self.status.setText(f"{lulus} dari {len(pelajaran.DAFTAR)} pelajaran lulus. Yang "
+        self.status.setText(f"{lulus} dari {len(self.DAFTAR)} pelajaran lulus. Yang "
                             "berikutnya terbuka setelah yang sebelumnya lulus.")
-        for i, (p, t) in enumerate(zip(pelajaran.DAFTAR, self.tombol)):
+        for i, (p, t) in enumerate(zip(self.DAFTAR, self.tombol)):
             sudah, boleh = self.kemajuan.lulus(p.kunci), self.boleh(i)
             t.setText(f"{'✓' if sudah else '➤' if boleh else '○'}  {i + 1}. {p.judul}")
             t.setEnabled(boleh)
@@ -77,7 +78,7 @@ class Belajar(Halaman):
 
     def buka(self, p):
         self.terbuka = p
-        self.judul.setText(f"{pelajaran.DAFTAR.index(p) + 1}. {p.judul}")
+        self.judul.setText(f"{self.DAFTAR.index(p) + 1}. {p.judul}")
         self.materi.setText(p.materi)
         self.target.setText(f"Untuk lulus: nilai {NILAI_LULUS} atau lebih."
                             if p.halaman == "ujian" else
@@ -89,6 +90,7 @@ class Belajar(Halaman):
 # --- Mengenal bagian alat ------------------------------------------------
 
 class Kenali(Halaman):
+    BAGIAN = gambar.BAGIAN
     KETERANGAN = {
         "papan": "Di sini semua hasil dibaca. Baris yang dipakai mengikuti posisi sakelar.",
         "sekrup": "Mengatur jarum supaya diam tepat di nol saat alat tidak mengukur.",
@@ -131,9 +133,9 @@ class Kenali(Halaman):
         self.alat.update()
 
     def soal_baru(self):
-        self.dicari = random.choice([b for b in gambar.BAGIAN if b != self.dicari])
+        self.dicari = random.choice([b for b in self.BAGIAN if b != self.dicari])
         self.dijawab = False
-        nama = gambar.BAGIAN[self.dicari][0]
+        nama = self.BAGIAN[self.dicari][0]
         self.judul.setText(nama[0].upper() + nama[1:])
         self.umpan.tampilkan()
         self.penjelasan.clear()
@@ -149,7 +151,7 @@ class Kenali(Halaman):
         if benar:
             self.umpan.tampilkan("tepat", "Benar!")
         else:
-            self.umpan.tampilkan("salah", f"Itu {gambar.BAGIAN[bagian][0]}. Yang dicari ada di "
+            self.umpan.tampilkan("salah", f"Itu {self.BAGIAN[bagian][0]}. Yang dicari ada di "
                                           "dalam bingkai kuning.")
         self.alat.tunjuk = self.dicari
         self.alat.update()
@@ -369,6 +371,7 @@ class SesiSoal(Halaman):
 
 class Ujian(SesiSoal):
     WAKTU = 8 * 60  # detik
+    buat = staticmethod(buat_ujian)
 
     def __init__(self, alat, kemajuan):
         super().__init__(alat, kemajuan)
@@ -389,7 +392,7 @@ class Ujian(SesiSoal):
         if self.berjalan:
             self._jawab()
         else:
-            self.soal, self.ke, self.sisa = buat_ujian(), 0, self.WAKTU
+            self.soal, self.ke, self.sisa = self.buat(), 0, self.WAKTU
             self.berjalan = True
             self.pembahasan.clear()
             self.jam.start()

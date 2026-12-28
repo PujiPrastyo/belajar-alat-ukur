@@ -15,20 +15,19 @@ from PyQt5.QtWidgets import QApplication
 
 import potret
 import versi
-from jendela import folder_kode
+from jendela import FOLDER_LAB, folder_kode
 from pemuat import Pemuat
 
 FOLDER = Path(__file__).resolve().parent
 NAMA = "BelajarAlatUkur"
-BUKAN_APLIKASI = {"uji", "uji_latihan", "uji_rakit", "uji_sfg", "uji_materi", "uji_psu",
-                  "uji_lab", "uji_lembar", "uji_yx360", "uji_kurva_proyek", "uji_materi_psu",
-                  "uji_lanjut", "uji_komponen", "buat_exe", "buat_installer", "main"}
+BUKAN_APLIKASI = {"uji", "buat_exe", "buat_installer", "main"}      # juga semua uji_*
 TIDAK_DIPAKAI = ("tkinter", "numpy", "PIL", "unittest", "PyQt5.QtNetwork", "PyQt5.QtQml",
                  "PyQt5.QtMultimedia", "PyQt5.QtWebEngineWidgets", "PyQt5.QtSql")
 
 
 def berkas_kode(folder):
-    return sorted(p for p in folder.glob("*.py") if p.stem not in BUKAN_APLIKASI)
+    return sorted(p for p in folder.glob("*.py")
+                  if p.stem not in BUKAN_APLIKASI and not p.stem.startswith("uji_"))
 
 
 def pustaka(berkas, sendiri):
@@ -74,8 +73,10 @@ def bangun(tujuan, satu_berkas=True):
         # Gambar alat di beranda dibuat sekarang, supaya jendelanya langsung lengkap.
         gambar = Path(sementara) / "potret"
         gambar.mkdir()
-        dengan = {"pembangkit": ("pembangkit", "osiloskop"), "catudaya": ("catudaya", "osiloskop"),
-                  "lab": ("lab", "pembangkit", "catudaya", "osiloskop")}
+        dengan = {"digital": ("digital", "multimeter"), "lcr": ("lcr", "osiloskop"),
+                  "logika": ("logika", "osiloskop"), "pembangkit": ("pembangkit", "osiloskop"),
+                  "catudaya": ("catudaya", "osiloskop"),
+                  "lab": FOLDER_LAB}
         potret.simpan(gambar, {k: Pemuat(tuple(folder_kode()[n] for n in dengan.get(k, (k,))),
                                          f"potret_{k}").ambil for k in potret.KUNCI})
         pilihan += ["--add-data", f"{gambar}{os.pathsep}potret"]

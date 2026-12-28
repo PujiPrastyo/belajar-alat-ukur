@@ -60,7 +60,10 @@ Source: "terpasang.txt"; DestDir: "{app}"; Flags: ignoreversion
   'Source: "{src}\' + Folder + '\' + Nama + '\*"; DestDir: "' + Data + '\' + Folder + '\' + Nama + \
   '"; Flags: ' + Salin + ' recursesubdirs createallsubdirs; Tasks: kemajuan'
 #emit Isi("Multimeter", "kemajuan.json")
+#emit Isi("MultimeterDigital", "digital.json")
+#emit Isi("LcrMeter", "lcr.json")
 #emit Isi("Osiloskop", "osiloskop.json")
+#emit Isi("LogicAnalyzer", "logika.json")
 #emit Isi("Pembangkit", "pembangkit.json")
 #emit Isi("CatuDaya", "catudaya.json")
 #emit Isi("Lab", "lab.json")
@@ -83,15 +86,18 @@ Filename: "{app}\{#Program}"; Description: "{cm:LaunchProgram,{#Nama}}"; Flags: 
 
 [Code]
 const
-  JumlahAlat = 5;
+  JumlahAlat = 8;
 
 function NamaKemajuan(I: Integer): String;
 begin
   case I of
     0: Result := 'Multimeter\kemajuan.json';
-    1: Result := 'Osiloskop\osiloskop.json';
-    2: Result := 'Pembangkit\pembangkit.json';
-    3: Result := 'CatuDaya\catudaya.json';
+    1: Result := 'MultimeterDigital\digital.json';
+    2: Result := 'LcrMeter\lcr.json';
+    3: Result := 'Osiloskop\osiloskop.json';
+    4: Result := 'LogicAnalyzer\logika.json';
+    5: Result := 'Pembangkit\pembangkit.json';
+    6: Result := 'CatuDaya\catudaya.json';
   else
     Result := 'Lab\lab.json';
   end;

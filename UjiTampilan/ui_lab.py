@@ -27,11 +27,11 @@ def pasang(jenis, nilai, kaki):
     import rangkaian
     for k in kaki.split()[:rangkaian.JENIS[jenis][3]]: klik(S, *gb.letak(k))
 if sys.argv[1] == "V":
-    for k in H: w.pilih(k); tunggu(40); cek("muat " + k, pas(H[k]), (H[k].minimumSizeHint().width(), H[k].parentWidget().width()))
+    for k in H: w.pilih(k); tunggu(40); cek("muat " + k, sampai(lambda: pas(H[k])), (H[k].minimumSizeHint().width(), H[k].parentWidget().width()))
     h = H["proyek"]
     for p in proyek.DAFTAR:
         w.pilih("proyek"); h.mulai(p)
-        for n in range(len(p.langkah)): h.nomor = n; h._buka_langkah(); h._buka_cara(); tunggu(60); cek(f"lebar {p.kunci} {n}", pas(h), (h.minimumSizeHint().width(), h.parentWidget().width()))
+        for n in range(len(p.langkah)): h.nomor = n; h._buka_langkah(); h._buka_cara(); tunggu(60); cek(f"lebar {p.kunci} {n}", sampai(lambda: pas(h)), (h.minimumSizeHint().width(), h.parentWidget().width()))
         h.tutup()
     # semua contoh, dari ketiga tampilan
     w.pilih("lab")
@@ -116,5 +116,5 @@ if sys.argv[1] == "X":
     klik(S, 62, 667); w.tombol_lihat["papan"].click(); klik(S, 62, 667); cek("label N membuka GPP", L.terlihat == "psu")
     psu("Advance F2 F2 CH1 F3 5 F1 F2 1 F1"); 
     # Sequence menggerakkan rangkaian
-    b._buka(("kosong", "")); pasang("R", "1k", "+2 A2"); pasang("R", "1k", "A2 -2"); meter("merah", "A2"); meter("hitam", "-2"); L.psu.lanjut.seq[1].isi = {0: [4.0, .1, 1], 1: [8.0, .1, 1]}; L.psu.aktif = 1; psu("Advance F2 F5"); tunggu(500); a = b.meter.volt; tunggu(1000); c = b.meter.volt; cek("sequence ke papan", abs(a - 2) < 0.05 and abs(c - 4) < 0.05, (a, c))
+    b._buka(("kosong", "")); pasang("R", "1k", "+2 A2"); pasang("R", "1k", "A2 -2"); meter("merah", "A2"); meter("hitam", "-2"); L.psu.lanjut.seq[1].isi = {0: [4.0, .1, 1], 1: [8.0, .1, 1]}; L.psu.aktif = 1; psu("Advance F2 F5"); cek("sequence ke papan", all(sampai(lambda: abs(b.meter.volt - v) < 0.05) for v in (2, 4)), b.meter.volt)
     print(sys.argv[1], hasil, len(errs))

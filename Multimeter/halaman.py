@@ -11,7 +11,7 @@ import harian
 import meter
 import pelajaran
 import soal
-from kemajuan import KATEGORI, kategori_baca
+from kemajuan import kategori_baca
 from widget import Daftar, DaftarLangkah, TombolProbe, Umpan, label, tombol
 
 NAMA_FUNGSI = {"DCV": "tegangan DC", "ACV": "tegangan AC", "DCA": "arus DC",
@@ -230,6 +230,12 @@ class BacaSkala(Halaman):
 # --- Dasar untuk halaman yang memegang alat sendiri ----------------------
 
 class HalamanUkur(Halaman):
+    GAWAT = GAWAT
+
+    def _pesan(self, bacaan):
+        """(status, kalimat) untuk sebuah hasil ukur."""
+        return pesan_bacaan(bacaan, self.alat.batas, self.benda)
+
     def __init__(self, alat, kemajuan):
         super().__init__(alat, kemajuan)
         self.umpan = Umpan()
@@ -386,8 +392,8 @@ class Praktik(HalamanUkur):
         super().saat_terukur(bacaan)
         if self.selesai:
             return
-        if bacaan.kode in GAWAT:
-            self.umpan.tampilkan(*pesan_bacaan(bacaan, self.alat.batas, self.benda))
+        if bacaan.kode in self.GAWAT:
+            self.umpan.tampilkan(*self._pesan(bacaan))
         elif self.umpan.property("status") != "tepat":
             self.umpan.tampilkan()  # keadaannya sudah berubah, pesan lama tidak berlaku
 
@@ -536,8 +542,8 @@ class HalamanDiagnosis(HalamanUkur):
             return
         if bacaan.kode in self.ukuran_sah:
             self.sudah_ukur = True
-        if bacaan.kode in GAWAT or bacaan.kode == "nol":
-            self.umpan.tampilkan(*pesan_bacaan(bacaan, self.alat.batas, self.benda))
+        if bacaan.kode in self.GAWAT or bacaan.kode == "nol":
+            self.umpan.tampilkan(*self._pesan(bacaan))
         elif not self.umpan.isHidden():
             self.umpan.tampilkan()
 
@@ -788,6 +794,7 @@ class CobaBebas(HalamanUkur):
 
 class HalamanKemajuan(Halaman):
     latih = pyqtSignal(str)  # kategori yang ingin dilatih
+    DAFTAR, KESALAHAN = pelajaran.DAFTAR, soal.KESALAHAN
 
     def __init__(self, alat, kemajuan):
         super().__init__(alat, kemajuan)
@@ -798,7 +805,7 @@ class HalamanKemajuan(Halaman):
         self.isi.addWidget(self.ringkasan)
         self.isi.addWidget(label("Batang menunjukkan 20 soal terakhir.", "redup"))
         self.baris = {}
-        for kunci, nama in KATEGORI.items():
+        for kunci, nama in kemajuan.KATEGORI.items():
             atas = QHBoxLayout()
             angka = label(nama="redup")
             angka.setWordWrap(False)
@@ -828,10 +835,10 @@ class HalamanKemajuan(Halaman):
         benar, jumlah = k.hari_ini()
         self.hari_ini.setText(f"Hari ini: {benar} tepat dari {jumlah} soal." if jumlah
                               else "Belum ada latihan hari ini.")
-        lulus = sum(k.lulus(p.kunci) for p in pelajaran.DAFTAR)
+        lulus = sum(k.lulus(p.kunci) for p in self.DAFTAR)
         ujian = k.nilai_ujian()
         self.ringkasan.setText(
-            f"Pelajaran lulus: {lulus} dari {len(pelajaran.DAFTAR)}.\n"
+            f"Pelajaran lulus: {lulus} dari {len(self.DAFTAR)}.\n"
             + (f"Ujian: terakhir {ujian[0]}, terbaik {ujian[1]}." if ujian
                else "Ujian: belum pernah."))
         for kunci, (angka, batang) in self.baris.items():
@@ -840,12 +847,12 @@ class HalamanKemajuan(Halaman):
             batang.setValue(round(100 * (k.nilai(kunci) or 0)))
         self._terlemah = k.terlemah()
         if self._terlemah:
-            self.saran.setText(f"Paling perlu dilatih: {KATEGORI[self._terlemah]}")
-        elif all(k.jumlah(x)[1] >= 3 for x in KATEGORI):
+            self.saran.setText(f"Paling perlu dilatih: {k.KATEGORI[self._terlemah]}")
+        elif all(k.jumlah(x)[1] >= 3 for x in k.KATEGORI):
             self.saran.setText("Semua jenis latihan sudah Anda kuasai.")
         else:
             self.saran.setText("Kerjakan sedikitnya 3 soal per jenis untuk melihat saran.")
         self.tombol.setVisible(bool(self._terlemah))
-        sering = [f"• {soal.KESALAHAN.get(x, x)} ({n}×)" for x, n in k.kesalahan_tersering()]
+        sering = [f"• {self.KESALAHAN.get(x, x)} ({n}×)" for x, n in k.kesalahan_tersering()]
         self.kesalahan.setText("Kesalahan tersering:\n" + "\n".join(sering) if sering else "")
         self.gagal.setVisible(k.gagal_simpan)

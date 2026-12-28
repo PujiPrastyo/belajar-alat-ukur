@@ -5,6 +5,7 @@ import math
 from PyQt5.QtCore import QPointF, QRectF, Qt
 from PyQt5.QtGui import QColor, QPainter, QPainterPath, QPen, QPixmap
 
+import cd_lab
 import yx360 as yx
 from gambar import METER, bayangan, bulat, gradasi, lingkaran, teks, tekstur
 from gambar_papan import KOLOM, REL, letak
@@ -98,6 +99,56 @@ def _tanda_skala(meter, bacaan):
              "" if i % 10 else f"{penuh * i / 50:.4g}".replace(".", ",")) for i in range(51)], isi
 
 
+_RUAS = {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd",
+         "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abfgcd", "O": "abcdef", "L": "fed", "-": "g"}
+
+
+def _angka_layar(p, kanan, atas, isi, lebar=34, tinggi=62):
+    """Angka tujuh ruas, rata kanan."""
+    s, m, t = 4, atas + tinggi / 2, atas + tinggi
+    x, titik = kanan, False
+    p.setPen(QPen(QColor("#14181a"), 7, Qt.SolidLine, Qt.FlatCap))
+    for huruf in reversed(isi):
+        if huruf == ".":
+            titik = True
+            continue
+        x -= lebar
+        ruas = {"a": (x + s, atas, x + lebar - s, atas), "g": (x + s, m, x + lebar - s, m),
+                "d": (x + s, t, x + lebar - s, t), "f": (x, atas + s, x, m - s),
+                "e": (x, m + s, x, t - s), "b": (x + lebar, atas + s, x + lebar, m - s),
+                "c": (x + lebar, m + s, x + lebar, t - s)}
+        for r in _RUAS[huruf]:
+            p.drawLine(QPointF(*ruas[r][:2]), QPointF(*ruas[r][2:]))
+        if titik:
+            p.fillRect(QRectF(x + lebar + 5, t - 4, 8, 8), QColor("#14181a"))
+            titik = False
+        x -= 18
+
+
+def cd800a(p, meter, bacaan):
+    """Multimeter digital yang menggantikan yx360(), dengan tempat dan tombol pilihan yang sama."""
+    jalur = bulat(METER, 14)
+    bayangan(p, jalur, 5, 9, 14, 110)
+    p.fillPath(jalur, gradasi(METER.left(), METER.top(), METER.right(), METER.bottom(), "#6a6f77",
+                              "#464a52", "#2f3238"))
+    tekstur(p, jalur, 0.6)
+    p.setBrush(Qt.NoBrush)
+    p.setPen(QPen(QColor("#b98a2e"), 2.5))
+    p.drawRoundedRect(METER.adjusted(11, 11, -11, -60), 8, 8)
+    teks(p, METER.left() + 52, METER.top() + 26, "CD800a", 15, "#eef0f1", tebal=True)
+    layar = METER.adjusted(20, 40, -20, -70)
+    p.fillPath(bulat(layar, 6), gradasi(0, layar.top(), 0, layar.bottom(), "#b9bdae", "#9ea294"))
+    if meter.titik["merah"] or meter.titik["hitam"] or bacaan.kode != "lepas":
+        angka, satuan = cd_lab.tulis_layar(meter.mode, bacaan)
+        _angka_layar(p, layar.right() - 62, layar.top() + 25, angka)
+        teks(p, layar.right() - 28, layar.bottom() - 18, satuan, 20, "#14181a", tebal=True)
+    teks(p, layar.left() + 34, layar.top() + 14, {"DCV": "AUTO  DC", "ACV": "AUTO  AC", "DCA": "AUTO  DC",
+         "OHM": "AUTO", "DIODA": "DIODA", "BUNYI": "•)))"}[meter.mode], 12, "#14181a", tebal=True)
+    if meter.digital and meter.berbunyi(bacaan):
+        teks(p, layar.right() - 28, layar.top() + 22, "•)))", 17, "#14181a", tebal=True)
+    _bawah(p, meter, bacaan)
+
+
 def yx360(p, meter, bacaan, jarum):
     """Multimeter lengkap: skala mengikuti batas ukurnya. jarum: 0 di kiri sampai 1 di kanan."""
     jalur = bulat(METER, 14)
@@ -132,6 +183,11 @@ def yx360(p, meter, bacaan, jarum):
     p.setPen(QPen(QColor("#c0201a"), 1.8))
     p.drawLine(pusat, ujung)
     p.restore()
+    _bawah(p, meter, bacaan)
+
+
+def _bawah(p, meter, bacaan):
+    """Letak kedua kabelnya atau pesannya, dan tombol untuk memilih batas ukur."""
     a, b = ((meter.titik[w] or "lepas").replace("-", "−") for w in ("merah", "hitam"))
     x, y = METER.left() + 84, METER.bottom()
     if bacaan.pesan:

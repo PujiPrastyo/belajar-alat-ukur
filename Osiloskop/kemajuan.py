@@ -15,7 +15,7 @@ TERAKHIR = 20
 
 
 class Kemajuan:
-    BUATAN = ("memori", "rakitan", "catatan", "cocok")   # dibuat pengguna sendiri
+    BUATAN = ("memori", "rakitan", "catatan", "cocok", "lembar")     # dibuat pengguna sendiri
 
     def __init__(self, berkas=BERKAS):
         self.berkas = Path(berkas)
@@ -28,7 +28,7 @@ class Kemajuan:
         return {"baca": {}, "kesalahan": {}, "tugas": [], "pelajaran": [], "setelan": {},
                 "misi": [], "ulang": {}, "harian_selesai": {}, "memori": {}, "latihan": {},
                 "tantangan": [], "rakitan": {}, "catatan": [], "ujian": [], "cocok": {},
-                "hari": {}}
+                "hari": {}, "lembar": {}}
 
     def _muat(self):
         try:

@@ -4,8 +4,6 @@ from kemajuan import Kemajuan
 
 
 class KemajuanLab(Kemajuan):
-    BUATAN = (*Kemajuan.BUATAN, "lembar")    # hasil ukur alat asli tidak ikut diatur ulang
-
     @staticmethod
     def _kosong():
-        return {**Kemajuan._kosong(), "proyek": {}, "lembar": {}}
+        return {**Kemajuan._kosong(), "proyek": {}}

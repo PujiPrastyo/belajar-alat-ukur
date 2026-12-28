@@ -8,7 +8,7 @@ from PyQt5.QtGui import QImage, QPainter
 
 
 LEBAR, TINGGI = 520, 560      # paling besar, cukup untuk layar berkerapatan ganda
-KUNCI = ("multimeter", "osiloskop", "pembangkit", "catudaya", "lab")
+KUNCI = ("multimeter", "digital", "lcr", "osiloskop", "logika", "pembangkit", "catudaya", "lab")
 _INGAT = {}
 
 
@@ -77,7 +77,13 @@ def buat(kunci, ambil):
     """QImage tembus pandang berisi alatnya. ambil: pemuat modul alat itu."""
     ruang, gambar = {
         "multimeter": lambda: (ambil("gambar").BODI, lambda p: _multimeter(p, ambil)),
+        "digital": lambda: (ambil("gambar_cd").BODI,
+                            lambda p: ambil("cd_ringkasan").gambar_alat(p)),
+        "lcr": lambda: (ambil("gambar_lcr").BODI,
+                        lambda p: ambil("lcr_ringkasan").gambar_alat(p, kabel=False)),
         "osiloskop": lambda: (ambil("gambar").BODI, lambda p: _osiloskop(p, ambil)),
+        "logika": lambda: (ambil("la_ringkasan").RUANG,
+                           lambda p: ambil("la_ringkasan").gambar_alat(p)),
         "pembangkit": lambda: (ambil("gambar_sfg").RUANG,
                                lambda p: ambil("sfg_ringkasan").gambar_alat(p)),
         "catudaya": lambda: (ambil("gambar_psu").BODI,

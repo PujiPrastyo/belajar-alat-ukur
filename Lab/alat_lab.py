@@ -4,7 +4,7 @@ import math
 
 from PyQt5.QtCore import QPoint, QPointF, QRectF, Qt, QTimer, pyqtSignal
 from PyQt5.QtGui import QPainter
-from PyQt5.QtWidgets import QMenu, QStackedWidget, QWidget
+from PyQt5.QtWidgets import QLabel, QMenu, QStackedWidget, QWidget
 
 import gambar
 import gambar_lab as gl
@@ -14,12 +14,16 @@ import gambar_sfg as gs
 from alat import JARAK_TEMPEL, Osiloskop
 from alat_psu import MejaPsu
 from alat_sfg import MejaSfg
+from cd_lab import MODE, MeterCd
 import peralihan
 from kurva import Kurva
 from psu import Psu
 from sfg import Sfg
 from yx360 import BATAS, Meter
 
+_GAYA_KABAR = ("background: #5a3a00; color: white; border-radius: 9px; padding: 9px 14px; "
+               "font-family: 'Segoe UI'; font-size: 14px;")
+LAIN = ("lcr", "logika")                     # tampilan yang baru dimuat saat dibuka
 JEDA_HITUNG = 120                            # milidetik setelah setelan terakhir berubah
 
 
@@ -171,7 +175,7 @@ def _titip(nama):
 
 
 class MejaLab(QStackedWidget):
-    """Tiga tampilan dari satu meja. Halaman bersama memakainya seperti osiloskop biasa."""
+    """Lima tampilan dari satu meja. Halaman bersama memakainya seperti osiloskop biasa."""
     dioperasikan = pyqtSignal()              # alat disentuh dan rangkaiannya sudah dihitung
     bagian = pyqtSignal(str)
     catatan = pyqtSignal(str)
@@ -181,6 +185,7 @@ class MejaLab(QStackedWidget):
     letak_berubah = pyqtSignal(list)
     berpindah = pyqtSignal(str)              # tampilan yang sedang terlihat
     meter_berubah = pyqtSignal()
+    meter_diganti = pyqtSignal(bool)         # True: CD800a
 
     tempat, pilih, terpilih = _titip("tempat"), _titip("pilih"), _titip("terpilih")
     dilarang, mode_kenali = _titip("dilarang"), _titip("mode_kenali")
@@ -210,6 +215,11 @@ class MejaLab(QStackedWidget):
         self.scope.buka.connect(self._dari_papan)
         self.scope.meter_pindah.connect(self._meter_ubah)
         self.scope.dioperasikan.connect(self.dioperasikan)
+        self.kabar = QLabel(self, wordWrap=True, alignment=Qt.AlignCenter)
+        self.kabar.setStyleSheet(_GAYA_KABAR)
+        self.kabar.hide()
+        self._jeda_kabar = QTimer(self, singleShot=True, interval=7000)
+        self._jeda_kabar.timeout.connect(self.kabar.hide)
         self.layar_meter = LayarMeter(self)  # satu multimeter untuk semua halaman
         self.meja_sfg.dioperasikan.connect(self._jeda.start)
         self.meja_psu.dioperasikan.connect(self._jeda.start)
@@ -249,9 +259,42 @@ class MejaLab(QStackedWidget):
         self.bunyi.emit("tempel")
         self.hitung()
 
+    def _buat_tampilan(self, nama):
+        """DE-5000 dan logic analyzer baru dimuat saat pertama kali dibuka."""
+        from alat_lain import LcrLab, LogikaLab
+        self.tampilan[nama] = w = LcrLab() if nama == "lcr" else LogikaLab()
+        w.terkunci = self.terkunci
+        w.bunyi.connect(self.bunyi)
+        w.catatan.connect(self._kabari)
+        w.dioperasikan.connect(self.dioperasikan)
+        self.addWidget(w)
+
+    def _kabari(self, pesan):
+        """Pesan dari DE-5000 atau logic analyzer, di atas tampilannya selama beberapa detik."""
+        self.kabar.setText(pesan)
+        self.kabar.setFixedWidth(min(560, self.width() - 40))
+        self.kabar.adjustSize()
+        self.kabar.move((self.width() - self.kabar.width()) // 2, 14)
+        self.kabar.show()
+        self.kabar.raise_()
+        self._jeda_kabar.start()
+
+    def _muat_lain(self):
+        """Komponen dan titik kedua alat itu mengikuti rangkaian sekarang."""
+        w = self.tampilan.get(self.terlihat if self.terlihat in LAIN else "")
+        if w is not None and self.r is not None:
+            w.muat(self.r)
+
     def lihat(self, nama):
+        if nama not in self.tampilan:
+            self._buat_tampilan(nama)
+        if nama in LAIN:
+            self.tuntaskan()
+            if self.r is not None:
+                self.tampilan[nama].muat(self.r)
         if nama != self.terlihat:
             self.tampilan[nama].segarkan()   # lampu dan kenop osiloskop bisa berubah di tampilan lain
+            self.kabar.hide()
             peralihan.pudarkan(self, lambda: self.setCurrentWidget(self.tampilan[nama]))
             self.berpindah.emit(nama)
 
@@ -271,6 +314,16 @@ class MejaLab(QStackedWidget):
             self.meter_lab.batas = batas
         self.bunyi.emit("klik")
         self._meter_ubah()
+
+    def ganti_meter(self, digital):
+        """Menukar YX360TRF dan CD800a. Kabelnya tetap menempel di tempat yang sama."""
+        if digital != self.meter_lab.digital:
+            baru = MeterCd() if digital else Meter()
+            baru.titik = self.meter_lab.titik
+            self.meter_lab = self.scope.meter_lab = baru
+            self.bunyi.emit("tempel")
+            self._meter_ubah()
+            self.meter_diganti.emit(digital)
 
     def ganti_sekring(self):
         self.meter_lab.sekring = True
@@ -298,6 +351,7 @@ class MejaLab(QStackedWidget):
         self.meja_psu.benda = rakitan.beban["+V"]
         self.meja_psu.kanal_s = rakitan.kanal_s
         self._keadaan = self._setelan()
+        self._muat_lain()
 
     def _setelan(self):
         """Semua yang memengaruhi rangkaian di SFG dan catu daya."""
@@ -320,6 +374,7 @@ class MejaLab(QStackedWidget):
             self._keadaan = self._setelan()  # OVP atau OCP bisa baru saja mematikan keluaran
         self.o._ubah()
         self.segarkan()
+        self._muat_lain()
         self.dioperasikan.emit()
 
     def papan_berubah(self):
@@ -376,7 +431,7 @@ class LayarMeter(QWidget):
         self.setFixedSize(round(gambar.METER.width() * self.SKALA) + 2 * self.TEPI,
                           round(gambar.METER.height() * self.SKALA) + 2 * self.TEPI)
         self.setMouseTracking(True)
-        self.setToolTip("Klik batas ukurnya untuk memilih, atau putar roda mouse. Seret untuk "
+        self.setToolTip("Klik batas ukurnya untuk memilih atau mengganti alatnya, atau putar roda mouse. Seret untuk "
                         "memindahkan, klik dua kali untuk mengembalikannya ke panel.")
         self._gerak = QTimer(self, interval=25)
         self._gerak.timeout.connect(self._maju)
@@ -417,7 +472,10 @@ class LayarMeter(QWidget):
         p.translate(self.TEPI, self.TEPI)
         p.scale(self.SKALA, self.SKALA)
         p.translate(-gambar.METER.topLeft())
-        gl.yx360(p, self.meja.meter_lab, self.bacaan, self._jarum)
+        if self.meja.meter_lab.digital:
+            gl.cd800a(p, self.meja.meter_lab, self.bacaan)
+        else:
+            gl.yx360(p, self.meja.meter_lab, self.bacaan, self._jarum)
 
     # --- Memilih batas ukur ----------------------------------------------
 
@@ -425,10 +483,18 @@ class LayarMeter(QWidget):
         """Semua batas ukurnya, dikelompokkan seperti di sakelarnya."""
         menu, m = QMenu(self.parentWidget()), self.meja.meter_lab     # gayanya ikut panel lab
         menu.setAttribute(Qt.WA_DeleteOnClose)
+        menu.addAction(f"Ganti ke {'YX360TRF' if m.digital else 'CD800a'}").triggered.connect(
+            lambda _: self.meja.ganti_meter(not m.digital))
+        menu.addSeparator()
         if not m.sekring:
             menu.addAction("Ganti sekring 0,5 A").triggered.connect(
                 lambda _: self.meja.ganti_sekring())
             menu.addSeparator()
+        if m.digital:
+            for mode, nama in MODE.items():
+                aksi = menu.addAction(("● " if mode == m.mode else "") + nama)
+                aksi.triggered.connect(lambda _, mode=mode: self.meja.pilih_batas(None, mode))
+            return menu
         for mode in ("DCV", "ACV"):
             aksi = menu.addAction(f"{mode} otomatis")
             aksi.triggered.connect(lambda _, mode=mode: self.meja.pilih_batas(None, mode))

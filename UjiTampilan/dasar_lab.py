@@ -1,7 +1,7 @@
 import os, pathlib
 AKAR = pathlib.Path(os.environ.get("BELAJAR") or pathlib.Path(__file__).resolve().parent.parent)
 import sys, tempfile, traceback, pathlib, math, random, time
-B = str(AKAR); sys.path[:0] = [B + "\\" + n for n in ("Lab", "Pembangkit", "CatuDaya", "Osiloskop")]; sys.dont_write_bytecode = True
+B = str(AKAR); sys.path[:0] = [B + "\\" + n for n in ("Lab", "Pembangkit", "CatuDaya", "LcrMeter", "LogicAnalyzer", "Osiloskop")]; sys.dont_write_bytecode = True
 from PyQt5.QtCore import Qt, QPoint, QPointF, QRectF, QEvent
 from PyQt5.QtGui import QMouseEvent, QWheelEvent
 from PyQt5.QtTest import QTest
@@ -26,6 +26,11 @@ def geser(a, x, y): ev(a, QEvent.MouseMove, P(a, x, y), Qt.NoButton, Qt.LeftButt
 def klik(a, x, y): tekan(a, x, y); lepas(a, x, y)
 def roda(a, x, y, d): app.sendEvent(a, QWheelEvent(P(a, x, y), QPointF(a.mapToGlobal(P(a, x, y).toPoint())), QPoint(), QPoint(0, 120 * d), Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False))
 def tunggu(ms=100): QTest.qWait(ms)
+def sampai(syarat, detik=8):
+    """Menunggu sampai syaratnya terpenuhi, supaya hasilnya tidak bergantung pada sibuknya komputer."""
+    batas = time.monotonic() + detik
+    while not syarat() and time.monotonic() < batas: QTest.qWait(20)
+    return syarat()
 def foto(n): w.grab().save(f"{pathlib.Path(__file__).parent}/{n}.png")
 def tarik(a, dari, ke):
     tekan(a, *dari)

@@ -14,6 +14,7 @@ class Ajakan:
     judul: str
     uraian: str
     tombol: str
+    halaman: str = ""         # halaman alatnya, atau "" untuk melanjutkan pelajarannya
 
 
 def salam(kini=None):
@@ -37,6 +38,11 @@ def utama(semua):
         if r["berikut"]:
             return Ajakan(kunci, r["berikut"], f"Semua pelajaran selesai. {r['nama']}, proyek "
                           f"{r['lulus'] + 1} dari {r['semua']}", "Buka proyek")
+    for kunci, r in semua.items():
+        if r.get("kasus"):
+            return Ajakan(kunci, f"Cari kerusakannya: {r['kasus']}", "Semua pelajaran dan proyek "
+                          "selesai. Satu komponennya rusak, dan Anda yang menemukannya.",
+                          "Buka kasus", "kasus")
     return Ajakan("lab", "Semua sudah selesai", "Ukur rangkaian sungguhan dengan lembar kerja di "
                   "Meja lab.", "Buka meja lab")
 

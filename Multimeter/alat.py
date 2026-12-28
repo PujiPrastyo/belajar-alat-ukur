@@ -46,6 +46,7 @@ class Alat(QWidget):
     bagian = pyqtSignal(str)      # mode_kenali: nama bagian yang diklik
     bunyi = pyqtSignal(str)       # nama suara di suara.py
     ruas = pyqtSignal(object)     # mode_susun: ruas papan rakit yang diklik
+    SIMPAN = gambar.SIMPAN        # tempat probe di laci
 
     def __init__(self):
         super().__init__()
@@ -73,7 +74,7 @@ class Alat(QWidget):
         self._posisi = self._tujuan = self._laju = 0.0
         self._ayunan = None                     # [sisa, tau, sedang naik] saat mengisi kapasitor
         self._batas_sorot, self._kuat_sorot = None, 0.0
-        self._pose = dict(gambar.SIMPAN)
+        self._pose = dict(self.SIMPAN)
         self._pose_klip = dict(gambar_benda.KLIP_LEPAS)
         self._muncul = 0.0
         self._kilat = 0.0
@@ -222,7 +223,7 @@ class Alat(QWidget):
         self._seret = None
         self._atur_kontak({w: None for w in WARNA}, False)
         if ujung is None:
-            tujuan = dict(gambar.SIMPAN)
+            tujuan = dict(self.SIMPAN)
         else:
             tujuan = {w: (*ujung[w], self._miring(w, ujung[w], ujung[self._lawan(w)]))
                       for w in WARNA}
@@ -492,8 +493,18 @@ class Alat(QWidget):
         gambar.label_terpilih(p, self.indeks)
         gambar.kenop(p, self._sudut)
 
+        self._gambar_benda(p)
+        if self._kilat:
+            self._gambar_kilat(p)
+        if self.tunjuk:
+            gambar.penunjuk(p, self.tunjuk)
+        if self._lensa:
+            self._gambar_lensa(p)
+
+    def _gambar_benda(self, p):
+        """Benda yang diukur, dengan kabel di belakangnya dan probe di depannya."""
         for warna in WARNA:
-            gambar.kabel(p, warna, self._pose[warna], gambar.SIMPAN[warna])
+            gambar.kabel(p, warna, self._pose[warna], self.SIMPAN[warna])
         if self.benda:
             p.save()
             p.setOpacity(self._muncul)
@@ -507,12 +518,6 @@ class Alat(QWidget):
             self._gambar_sasaran(p)
         for warna in WARNA:
             gambar.probe(p, warna, *self._pose[warna])
-        if self._kilat:
-            self._gambar_kilat(p)
-        if self.tunjuk:
-            gambar.penunjuk(p, self.tunjuk)
-        if self._lensa:
-            self._gambar_lensa(p)
 
     def _gambar_jarum(self, p):
         p.save()
@@ -731,7 +736,7 @@ class Alat(QWidget):
         """Dijatuhkan di atas bodi alat: kembali ke laci. Selain itu tetap di meja."""
         if not self._di_laci(warna):
             return
-        awal, tujuan = self._pose[warna], gambar.SIMPAN[warna]
+        awal, tujuan = self._pose[warna], self.SIMPAN[warna]
 
         def langkah(t):
             self._pose[warna] = tuple(a + (b - a) * t for a, b in zip(awal, tujuan))
@@ -765,28 +770,7 @@ class Alat(QWidget):
             if self.sekrup_bebas and self._di_sekrup(titik):
                 self._seret = ("sekrup", self._sudut_putar(titik, gambar.SEKRUP))
                 return
-            klip = self._klip_di(titik)
-            if klip:
-                self._seret = ("klip_" + klip, titik - QPointF(*self._pose_klip[klip]))
-                self.setCursor(Qt.ClosedHandCursor)
-                self.update()
-                return
-            warna = self._probe_di(titik)
-            if warna:
-                animasi = self._animasi.get("probe")
-                if animasi and animasi.state() == QVariantAnimation.Running:
-                    return
-                x, y, _ = self._pose[warna]
-                self._seret = (warna, titik - QPointF(x, y))
-                self.setCursor(Qt.ClosedHandCursor)
-                self.update()
-                return
-            if self._di_sakelar_rangkaian(titik):
-                self.balik_sakelar()
-                return
-            saklar = self._saklar_papan_di(titik)
-            if saklar:
-                self.balik_sakelar(saklar)
+            if self._tekan_benda(titik):
                 return
         if gambar.JENDELA.contains(titik):
             self._lensa = titik
@@ -797,6 +781,30 @@ class Alat(QWidget):
             return
         self._memutar = True
         self._pilih(indeks)
+
+    def _tekan_benda(self, titik):
+        """Memegang klip atau probe, atau menekan sakelar pada bendanya. True jika ada."""
+        klip = self._klip_di(titik)
+        if klip:
+            self._seret = ("klip_" + klip, titik - QPointF(*self._pose_klip[klip]))
+            self.setCursor(Qt.ClosedHandCursor)
+            self.update()
+            return True
+        warna = self._probe_di(titik)
+        if warna:
+            animasi = self._animasi.get("probe")
+            if animasi and animasi.state() == QVariantAnimation.Running:
+                return True
+            x, y, _ = self._pose[warna]
+            self._seret = (warna, titik - QPointF(x, y))
+            self.setCursor(Qt.ClosedHandCursor)
+            self.update()
+            return True
+        saklar = self._saklar_papan_di(titik)
+        if saklar or self._di_sakelar_rangkaian(titik):
+            self.balik_sakelar(saklar)
+            return True
+        return False
 
     def mouseMoveEvent(self, kejadian):
         titik = self._ke_gambar(kejadian)

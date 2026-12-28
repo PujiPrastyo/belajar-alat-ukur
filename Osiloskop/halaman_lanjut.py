@@ -303,6 +303,22 @@ class HalamanKlip(Halaman):
 
 # --- Kasus perbaikan -----------------------------------------------------
 
+def atur_layar(o):
+    """Menyetel layar supaya semua sinyalnya terlihat jelas, juga tegangan yang rata."""
+    o.pesan = ""
+    o.autoset()
+    if o.pesan:  # tegangan DC tidak ditangkap Autoset
+        o.pesan = ""
+        o.i_waktu = WAKTU_DIV.index(2.5e-3)
+        for k in o.kanal:
+            puncak = max(map(abs, k.ujung()))
+            if puncak > 0:
+                k.posisi = 0.0
+                k.i_volt = next((j for j, v in enumerate(VOLT_DIV)
+                                 if puncak / (v * k.probe) <= 3.5), len(VOLT_DIV) - 1)
+    o._ubah()
+
+
 class HalamanKasus(Halaman):
     def __init__(self, alat, kemajuan):
         super().__init__(alat, kemajuan)
@@ -356,22 +372,6 @@ class HalamanKasus(Halaman):
         self.tombol.setText("Perbaiki")
         self.saat_dioperasikan()
 
-    def _atur_layar(self):
-        """Menyetel layar supaya sinyal yang sudah diperbaiki terlihat jelas."""
-        o = self.alat.o
-        o.pesan = ""
-        o.autoset()
-        if o.pesan:  # tegangan DC tidak ditangkap Autoset
-            o.pesan = ""
-            o.i_waktu = WAKTU_DIV.index(2.5e-3)
-            for k in o.kanal:
-                puncak = max(map(abs, k.ujung()))
-                if puncak > 0:
-                    k.posisi = 0.0
-                    k.i_volt = next((j for j, v in enumerate(VOLT_DIV)
-                                     if puncak / (v * k.probe) <= 3.5), len(VOLT_DIV) - 1)
-        o._ubah()
-
     def saat_dioperasikan(self):
         if self.kasus is None:
             return
@@ -401,7 +401,7 @@ class HalamanKasus(Halaman):
         self.tombol.setText("Kasus berikutnya")
         if benar:
             self.alat.ganti_sumber(self.kasus.sumber())
-            self._atur_layar()
+            atur_layar(self.alat.o)
         self.kemajuan.catat_latihan("kasus", benar)
         self.hasil.emit(benar, "kasus")
 

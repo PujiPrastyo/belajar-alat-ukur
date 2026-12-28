@@ -107,6 +107,13 @@ class Umpan(Teks):
 
 class Daftar(QComboBox):
     """QComboBox dengan panah yang digambar sendiri, karena gaya QSS menghapusnya."""
+    PALING_SEMPIT = 120
+
+    def minimumSizeHint(self):
+        """Tidak ikut melebar mengikuti pilihan yang panjang, supaya halamannya tetap muat."""
+        ukuran = super().minimumSizeHint()
+        ukuran.setWidth(min(ukuran.width(), self.PALING_SEMPIT))
+        return ukuran
 
     def paintEvent(self, kejadian):
         super().paintEvent(kejadian)

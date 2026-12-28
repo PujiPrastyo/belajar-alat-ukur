@@ -62,6 +62,7 @@ class Bacaan:
 
 class Meter:
     """batas None: otomatis. Batas ukurnya dipilihkan, dan alatnya tidak membebani rangkaian."""
+    digital = False           # True untuk CD800a, lihat cd_lab.py
 
     def __init__(self):
         self._mode, self.batas, self.sekring = "DCV", None, True

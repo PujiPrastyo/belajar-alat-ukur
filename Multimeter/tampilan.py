@@ -37,12 +37,25 @@ class Aplikasi(QWidget):
                   ("catatan", "Catatan", BukuCatatan), ("digital", "Digital", HalamanDigital)]),
     ]
 
+    JUDUL, PDF = "Belajar Multimeter YX360TRF", "Ringkasan YX360TRF.pdf"
+    PELAJARAN, KENALI = pelajaran.DAFTAR, Kenali
+    # Kategori yang lemah -> halaman untuk melatihnya. Yang tidak disebut: baca skala.
+    LATIH = {"batas": "praktik", "komponen": "komponen", "rangkaian": "rangkaian", "alat": "cek",
+             "kasus": "kasus", "beban": "beban"}
+    simpan_pdf = staticmethod(ringkasan.simpan)
+
+    def _buat_alat(self):
+        return Alat()
+
+    def _buat_kemajuan(self, berkas):
+        return Kemajuan(berkas)
+
     def __init__(self, berkas=BERKAS):
         super().__init__(objectName="jendela")
         self.setAttribute(Qt.WA_StyledBackground)
-        self.setWindowTitle("Belajar Multimeter YX360TRF")
-        self.alat = Alat()
-        self.kemajuan = Kemajuan(berkas)
+        self.setWindowTitle(self.JUDUL)
+        self.alat = self._buat_alat()
+        self.kemajuan = self._buat_kemajuan(berkas)
         tema.aktif = self.kemajuan.setelan("gelap", False) if tema.awal is None else tema.awal
         peralihan.aktif = (self.kemajuan.setelan("peralihan", True) if peralihan.awal is None
                            else peralihan.awal)
@@ -72,7 +85,7 @@ class Aplikasi(QWidget):
             self.baris_tab.addWidget(wadah)
             self.terakhir[i] = daftar[0][0]
         self.baris_tab.setFixedHeight(32)
-        self._tambah_halaman("kenali", Kenali)  # hanya dibuka dari pelajaran 1
+        self._tambah_halaman("kenali", self.KENALI)  # hanya dibuka dari pelajaran 1
 
         self.grup.idClicked.connect(lambda i: self.pilih(self.terakhir[i]))
         self.tab.idClicked.connect(lambda i: self.pilih(self._urutan[i]))
@@ -166,8 +179,7 @@ class Aplikasi(QWidget):
         peralihan.pudarkan(self.tumpukan, buka)
 
     def _latih(self, kategori):
-        tujuan = {"batas": "praktik", "komponen": "komponen", "rangkaian": "rangkaian",
-                  "alat": "cek", "kasus": "kasus", "beban": "beban"}.get(kategori, "baca")
+        tujuan = self.LATIH.get(kategori, "baca")
         self.pilih(tujuan)
         if tujuan == "baca":
             self.sekarang.pilih_jenis("LAIN" if kategori == "lain" else kategori)
@@ -198,7 +210,7 @@ class Aplikasi(QWidget):
         self.pelajaran, self.benar = p, 0
         if p.halaman == "praktik":
             self.halaman["praktik"].atur_hanya(p.pilihan)
-        elif p.halaman == "baca":
+        elif p.halaman == "baca" and hasattr(self.halaman["baca"], "pilih_jenis"):
             self.halaman["baca"].pilih_jenis(p.pilihan)
         self.pilih(p.halaman, untuk_pelajaran=True)
 
@@ -207,11 +219,11 @@ class Aplikasi(QWidget):
         self.spanduk.setVisible(p is not None)
         if p is None:
             return
-        nomor = pelajaran.DAFTAR.index(p) + 1
+        nomor = self.PELAJARAN.index(p) + 1
         lulus = self.benar >= p.target
         if lulus:
             self.teks_spanduk.setText(f"Pelajaran {nomor} lulus!")
-            self.tombol_spanduk.setText("Lanjut" if nomor < len(pelajaran.DAFTAR) else "Selesai")
+            self.tombol_spanduk.setText("Lanjut" if nomor < len(self.PELAJARAN) else "Selesai")
         else:
             self.teks_spanduk.setText(f"Pelajaran {nomor}: {self.benar} dari {p.target} benar"
                                       if p.halaman != "ujian" else f"Pelajaran {nomor}")
@@ -223,24 +235,24 @@ class Aplikasi(QWidget):
     def _tombol_spanduk(self):
         """Kembali ke materi, atau membuka pelajaran berikutnya jika sudah lulus."""
         p, lulus = self.pelajaran, self.benar >= self.pelajaran.target
-        nomor = pelajaran.DAFTAR.index(p)
+        nomor = self.PELAJARAN.index(p)
         self.pilih("belajar")
         if not lulus:
             self.sekarang.buka(p)
-        elif nomor + 1 < len(pelajaran.DAFTAR):
-            self.sekarang.buka(pelajaran.DAFTAR[nomor + 1])
+        elif nomor + 1 < len(self.PELAJARAN):
+            self.sekarang.buka(self.PELAJARAN[nomor + 1])
 
     # --- Lembar ringkasan ------------------------------------------------
 
     def _pilih_pdf(self):
         dokumen = QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation)
         berkas, _ = QFileDialog.getSaveFileName(
-            self, "Simpan ringkasan", str(Path(dokumen) / "Ringkasan YX360TRF.pdf"),
+            self, "Simpan ringkasan", str(Path(dokumen) / self.PDF),
             "PDF (*.pdf)")
         if not berkas:
             return
         try:
-            ringkasan.simpan(berkas)
+            self.simpan_pdf(berkas)
         except OSError:
             QMessageBox.warning(self, "Ringkasan", "Berkasnya tidak bisa disimpan di sana. Tutup "
                                 "PDF yang sedang terbuka, atau pilih folder lain.")

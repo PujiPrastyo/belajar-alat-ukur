@@ -882,6 +882,12 @@ class Rakitan(Sumber):
     keterangan = "Rangkaian rakitan sendiri."
     titik = (*LUBANG, "GEN", "+V", "SV", "NV")
     tambahan = ()             # Bagian di luar papan yang ikut dihitung: multimeter di meja lab
+    rusak = {}                # {nomor komponen: Bagian penggantinya}, lihat komponen
+
+    @property
+    def komponen(self):
+        """Yang dihitung: isi papan, dan pengganti untuk yang rusak. Gambarnya tetap isi papan."""
+        return [self.rusak.get(i, b) for i, b in enumerate(self.papan.bagian)]
 
     def __init__(self, papan):
         self.papan = papan
@@ -891,7 +897,7 @@ class Rakitan(Sumber):
     def ulang(self):
         """Menghitung ulang setelah papannya berubah."""
         self.g = self.papan.g
-        h = Penghitung(self.papan.bagian, self.g, self.papan.catu, lain={
+        h = Penghitung(self.komponen, self.g, self.papan.catu, lain={
             "NV": (-self.papan.catu_n, R_CATU), "SV": (self.papan.catu_s, R_CATU)})
         self.korslet = h.korslet
         self._siapkan(h)
@@ -977,7 +983,7 @@ class Rakitan(Sumber):
 
     def arus(self, i):
         """(arus, daya) tiap saat dalam satu periode untuk komponen nomor i."""
-        b, w = self.papan.bagian[i], self.hasil.waktu
+        b, w = self.komponen[i], self.hasil.waktu
         v = [self.tegangan(k) for k in b.kaki]
         if b.jenis == "W":
             return [0.0] * len(w), [0.0] * len(w)
@@ -1018,6 +1024,12 @@ class Rakitan(Sumber):
             self._arus[i] = self.arus(i)[0]
         return self._arus[i]
 
+    def arus_led(self, i, t=None):
+        """Arus yang membuat LED nomor i menyala, rata-rata jika tanpa t. Yang rusak selalu gelap."""
+        if i in self.rusak:
+            return 0.0
+        return self.ringkas(i)[1] if t is None else self.arus_saat(i, t)
+
     def arus_saat(self, i, t):
         return self._baca(self.arus_ingat(i), t)
 
@@ -1034,9 +1046,9 @@ class Rakitan(Sumber):
     def _semua_arus_kaki(self):
         """[komponen][kaki] -> arus masuk sepanjang satu periode. Kabel dihitung paling akhir."""
         hasil = [None if b.jenis == "W" else self._arus_kaki(i, b)
-                 for i, b in enumerate(self.papan.bagian)]
+                 for i, b in enumerate(self.komponen)]
         luar = [self._arus_luar(b) for b in self.tambahan]
-        kabel = _arus_kabel([*self.papan.bagian, *self.tambahan], hasil + luar,
+        kabel = _arus_kabel([*self.komponen, *self.tambahan], hasil + luar,
                             len(self.hasil.waktu))
         return [kabel[i] if x is None else x for i, x in enumerate(hasil)]
 
@@ -1123,7 +1135,7 @@ class Rakitan(Sumber):
         if self.korslet:
             return [(None, "Korslet: rel + tersambung langsung ke ground. Catu daya dan kabelnya "
                            "akan panas.")]
-        for i, b in enumerate(self.papan.bagian):
+        for i, b in enumerate(self.komponen):
             if b.jenis in "WC":
                 continue
             puncak, _, daya = self.ringkas(i)

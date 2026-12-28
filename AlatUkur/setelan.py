@@ -17,7 +17,7 @@ SAKLAR = (("peralihan", "Peralihan halus", "Tampilan memudar sebentar saat berpi
            "Diam sendiri saat jendelanya tidak dipakai."),
           ("arus", "Gerak arus di papan rakit", "Titik kecil yang mengalir di sepanjang kabel."),
           ("suara", "Suara tombol dan kenop", "Berlaku untuk semua alat."))
-TINGGI_BARIS = 38
+TINGGI_TABEL = 200                        # semua baris alat, supaya halamannya tetap muat
 
 
 def _kartu(judul):
@@ -58,14 +58,16 @@ class KartuHasil(QFrame):
         t.setFocusPolicy(Qt.StrongFocus)
         t.setIconSize(QSize(24, 24))
         t.verticalHeader().hide()
-        t.verticalHeader().setDefaultSectionSize(TINGGI_BARIS)
+        tinggi = min(38, TINGGI_TABEL // len(alat))
+        t.verticalHeader().setMinimumSectionSize(20)
+        t.verticalHeader().setDefaultSectionSize(tinggi)
         t.horizontalHeader().setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         t.horizontalHeader().setHighlightSections(False)
         t.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
         t.horizontalHeader().setStretchLastSection(True)
         t.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         t.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        t.setFixedHeight(TINGGI_BARIS * len(alat) + 34)
+        t.setFixedHeight(tinggi * len(alat) + 34)
         for i, (_, nama, gambar) in enumerate(alat):
             ikon = QIcon(gambar)
             ikon.addPixmap(gambar, QIcon.Selected)      # tanpa warna biru saat barisnya dipilih

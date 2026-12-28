@@ -16,18 +16,30 @@ _WARNA = {"tepat": "#14582a", "hampir": "#6e4700", "salah": "#96201a"}
 
 
 def _papan(lembar):
-    """Papan rakit sebagai gambar, karena PDF dari Qt tidak mengenal gradasi melingkar."""
+    r = Rakitan(lembar.papan())
+    if not lembar.bergenerator:
+        r.tulisan_gen = ("tidak", "dipakai")
+    return potret_papan(r)
+
+
+def potret_papan(r, kolom=None):
+    """Papan rakit sebagai gambar, karena PDF dari Qt tidak mengenal gradasi melingkar.
+
+    kolom: dipotong setelah kolom ini, supaya komponennya lebih besar.
+    """
     ruang = gambar_papan.PAPAN.adjusted(-6, -4, 10, 16)
+    if kolom:
+        ruang.setRight(min(ruang.right(), gambar_papan.letak(f"A{kolom}")[0] + 62))
     citra = QImage(round(ruang.width() * 3), round(ruang.height() * 3), QImage.Format_RGB32)
     citra.fill(QColor("white"))
     p = QPainter(citra)
     p.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
     p.scale(3, 3)
     p.translate(-ruang.topLeft())
-    r = Rakitan(lembar.papan())
-    if not lembar.bergenerator:
-        r.tulisan_gen = ("tidak", "dipakai")
     gambar_papan.papan(p, r)
+    for i in gambar_papan.berkedip(r):       # difoto saat arusnya paling besar
+        arus = r.arus_ingat(i)
+        gambar_papan.led_bergerak(p, r, None, r.hasil.waktu[arus.index(max(arus))])
     gambar_papan.label(p, r)
     p.end()
     return citra, ruang.height() / ruang.width()

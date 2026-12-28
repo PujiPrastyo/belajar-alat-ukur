@@ -1,10 +1,12 @@
-"""Tampilan utama meja lab: satu rangkaian, empat alat."""
+"""Tampilan utama meja lab: satu rangkaian, enam alat."""
 
 from PyQt5.QtCore import QEvent, QPoint, Qt, QTimer
-from PyQt5.QtWidgets import QButtonGroup, QHBoxLayout, QPushButton, QWidget
+from PyQt5.QtWidgets import QButtonGroup, QGridLayout, QPushButton, QWidget
 
+import lab_ringkasan
 import proyek
-from alat_lab import MejaLab
+from alat_lab import LAIN, MejaLab
+from kasus_halaman import HalamanKasusLab
 from kemajuan import BERKAS
 from kemajuan_lab import KemajuanLab
 from lab_halaman import HalamanKurva, HalamanLab, pasang_papan
@@ -13,15 +15,20 @@ from proyek_halaman import HalamanProyek
 from rangkaian import Papan
 from tampilan import Aplikasi as AplikasiOsiloskop
 
-_LIHAT = (("papan", "Papan + GDS-1022"), ("sfg", "SFG-2110"), ("psu", "GPP-4323"))
+# (kunci, tulisannya, baris, kolom, lebarnya dalam kolom)
+_LIHAT = (("papan", "Papan + GDS-1022", 0, 0, 6), ("sfg", "SFG-2110", 0, 6, 3),
+          ("psu", "GPP-4323", 0, 9, 3), ("lcr", "DE-5000", 1, 0, 6),
+          ("logika", "Logic analyzer", 1, 6, 6))
 
 
 class Aplikasi(AplikasiOsiloskop):
-    KELOMPOK = [("Meja lab", [("proyek", "Proyek", HalamanProyek), ("lab", "Rakit", HalamanLab),
+    KELOMPOK = [("Meja lab", [("proyek", "Proyek", HalamanProyek),
+                              ("kasus", "Kasus", HalamanKasusLab), ("lab", "Rakit", HalamanLab),
                               ("kurva", "Kurva", HalamanKurva),
                               ("lembar", "Lembar", HalamanLembar)])]
     JUDUL, PELAJARAN, TANPA_TAB = "Meja Lab", proyek.DAFTAR, ()
-    AWAL, TOMBOL_PDF, LATIH = "proyek", "", "proyek"
+    AWAL, PDF, LATIH = "proyek", "Ringkasan mencari kerusakan.pdf", "proyek"
+    simpan_pdf = staticmethod(lab_ringkasan.simpan)
 
     def __init__(self, berkas=BERKAS):
         self.dok = None
@@ -40,15 +47,24 @@ class Aplikasi(AplikasiOsiloskop):
         panel.insertWidget(panel.indexOf(self.tumpukan) + 1, self.dok)
         self.dok.installEventFilter(self)
         self.letak_meter = self.kemajuan.setelan("meter", None)      # None: di panel
+        self.alat.ganti_meter(bool(self.kemajuan.setelan("meter_digital", False)))
+        self.alat.meter_diganti.connect(
+            lambda digital: self.kemajuan.ubah_setelan("meter_digital", digital))
         m.diseret.connect(self._meter_diseret)
         m.dilepas.connect(self._meter_dilepas)
         m.kembali.connect(lambda: self._taruh_meter(None))
-        self.halaman["proyek"].butuh_meter.connect(self._atur_meter)
+        for kunci in ("proyek", "kasus"):
+            self.halaman[kunci].butuh_meter.connect(self._atur_meter)
+        self.alat.currentChanged.connect(lambda _: self._atur_meter())
         self._atur_meter()
 
     @property
     def _perlu_meter(self):
-        return self.kunci == "lab" or self.kunci == "proyek" and self.sekarang.perlu_meter
+        """Di DE-5000 dan logic analyzer papannya tidak terlihat, jadi multimeternya tidak terpakai."""
+        if self.alat.terlihat in LAIN:
+            return False
+        return self.kunci == "lab" or (self.kunci in ("proyek", "kasus")
+                                       and self.sekarang.perlu_meter)
 
     def _atur_meter(self):
         """Di panel hanya saat dibutuhkan; yang sudah ditaruh di meja selalu terlihat."""
@@ -116,17 +132,19 @@ class Aplikasi(AplikasiOsiloskop):
     def _buat_spanduk(self):
         """Pemilih alat yang terlihat, menggantikan spanduk pelajaran."""
         wadah = QWidget()
-        baris = QHBoxLayout(wadah)
-        baris.setContentsMargins(0, 0, 0, 0)
-        baris.setSpacing(6)
+        kisi = QGridLayout(wadah)
+        kisi.setContentsMargins(0, 0, 0, 0)
+        kisi.setSpacing(6)
+        for i in range(12):
+            kisi.setColumnStretch(i, 1)
         self.grup_lihat, self.tombol_lihat = QButtonGroup(self), {}
-        for kunci, nama in _LIHAT:
+        for kunci, nama, baris, kolom, lebar in _LIHAT:
             t = QPushButton(nama, objectName="tab", checkable=True)
             t.setCursor(Qt.PointingHandCursor)
             t.clicked.connect(lambda _, k=kunci: self.alat.lihat(k))
             self.grup_lihat.addButton(t)
             self.tombol_lihat[kunci] = t
-            baris.addWidget(t, 5 if kunci == "papan" else 3)
+            kisi.addWidget(t, baris, kolom, 1, lebar)
         self.tombol_lihat["papan"].setChecked(True)
         self.alat.berpindah.connect(lambda k: self.tombol_lihat[k].setChecked(True))
         return wadah

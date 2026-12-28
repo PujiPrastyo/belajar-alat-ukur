@@ -36,6 +36,7 @@ TERAKHIR = 20  # penilaian memakai 20 soal terakhir, supaya kemajuan cepat terli
 
 
 class Kemajuan:
+    KATEGORI = KATEGORI
     BUATAN = ("catatan", "rakitan")           # dibuat pengguna sendiri
 
     def __init__(self, berkas=BERKAS):
@@ -246,7 +247,7 @@ class Kemajuan:
 
     def terlemah(self):
         """Kategori yang paling perlu dilatih, atau None jika datanya belum cukup."""
-        calon = [k for k in KATEGORI if self.jumlah(k)[1] >= 3 and self.nilai(k) < 1]
+        calon = [k for k in self.KATEGORI if self.jumlah(k)[1] >= 3 and self.nilai(k) < 1]
         return min(calon, key=self.nilai) if calon else None
 
     def kesalahan_tersering(self, banyak=2):
@@ -256,7 +257,7 @@ class Kemajuan:
     def bobot(self):
         """Dipakai soal campuran: jenis yang lemah atau belum dicoba lebih sering muncul."""
         return {k: 2.0 if self.nilai(k) is None else 1 + 3 * (1 - self.nilai(k))
-                for k in KATEGORI}
+                for k in self.KATEGORI}
 
     def hari_ini(self):
         h = self.data["harian"].get(date.today().isoformat(), {"benar": 0, "jumlah": 0})

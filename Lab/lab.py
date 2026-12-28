@@ -107,7 +107,7 @@ class RakitanLab(Rakitan):
         p, volt = self.papan, self.rel
         p.catu, p.catu_n, p.catu_s = volt["+V"], volt["NV"], volt["SV"]
         r = {n: R_NYALA if v else R_MATI for n, v in volt.items()}
-        h = Penghitung(p.bagian + self.tambahan, self.g, p.catu, r["+V"],
+        h = Penghitung(self.komponen + self.tambahan, self.g, p.catu, r["+V"],
                        {"NV": (-p.catu_n, r["NV"]), "SV": (p.catu_s, r["SV"])})
         self.korslet = h.korslet
         self._siapkan(h)
@@ -155,7 +155,7 @@ class RakitanLab(Rakitan):
     def segarkan(self):
         """Dipanggil setelah papan, SFG, atau catu daya berubah."""
         s = self.sfg
-        isi = ([b.listrik for b in self.papan.bagian + self.tambahan], s.gelombang()[0], s.nyala,
+        isi = ([b.listrik for b in self.komponen + self.tambahan], s.gelombang()[0], s.nyala,
                s.modus, s.ext, s.am_dalam, s.terpotong)
         if isi != self._isi:                 # selain itu, hitungan yang lama masih berlaku
             self._isi, self._ingat, self._terakhir = isi, {}, None

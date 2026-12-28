@@ -8,6 +8,8 @@ QLabel { font-family: "Segoe UI"; font-size: 14px; color: #1d2529; }
 #judul { font-family: "Bahnschrift SemiBold", "Segoe UI Semibold"; font-size: 27px; }
 #nama { font-size: 18px; font-weight: bold; }
 #namaalat { font-family: "Bahnschrift SemiBold", "Segoe UI Semibold"; font-size: 19px; }
+#namaringkas { font-family: "Bahnschrift SemiBold", "Segoe UI Semibold"; font-size: 17px; }
+#kartu[ringkas="true"] QPushButton { padding-left: 3px; padding-right: 3px; }
 #tebal { font-weight: bold; }
 #redup { color: #5a666e; }
 #besar { font-family: "Bahnschrift SemiBold", "Segoe UI Semibold"; font-size: 32px; }

@@ -42,8 +42,19 @@ def _salah(t, acak):
     return 0.4 * math.sin(2 * math.pi * 210 * t) * math.exp(-t * 9)
 
 
-_BENTUK = {"klik": (_klik, 0.03), "tempel": (_tempel, 0.05), "putus": (_putus, 0.4),
-           "tepat": (_tepat, 0.42), "salah": (_salah, 0.35)}
+def _bip(t, acak):
+    """Bunyi tombol alat digital."""
+    return 0.3 * math.sin(2 * math.pi * 2300 * t) * min(1.0, t * 400)
+
+
+def _bip2(t, acak):
+    """Dua bip: tombolnya tidak berfungsi di mode ini."""
+    return _bip(t % 0.11, acak) if t % 0.11 < 0.05 else 0.0
+
+
+_BENTUK = {"bip": (_bip, 0.06), "bip2": (_bip2, 0.17), "klik": (_klik, 0.03),
+           "tempel": (_tempel, 0.05), "putus": (_putus, 0.4), "tepat": (_tepat, 0.42),
+           "salah": (_salah, 0.35)}
 
 
 def buat(nama, berkas):

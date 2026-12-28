@@ -22,6 +22,8 @@ from widget import Daftar, PilihanGanda, TombolProbe, Umpan, label, tombol
 # --- Latihan harian ------------------------------------------------------
 
 class Harian(SesiSoal):
+    susun = staticmethod(harian.susun)
+
     def __init__(self, alat, kemajuan):
         super().__init__(alat, kemajuan)
         self.dijawab = False
@@ -54,7 +56,7 @@ class Harian(SesiSoal):
 
     def _tombol_ditekan(self):
         if not self.berjalan:
-            self.soal, self.ke, self.berjalan = harian.susun(self.kemajuan), 0, True
+            self.soal, self.ke, self.berjalan = self.susun(self.kemajuan), 0, True
             self._lanjut()
         elif not self.dijawab:
             self._jawab()
@@ -80,16 +82,18 @@ class Harian(SesiSoal):
 
     def _umpan_balik(self, s):
         self.umpan.tampilkan(*(("tepat", "Benar!") if s.benar else ("salah", "Belum tepat.")))
-        if s.jenis == "baca":
-            self.pembahasan.setText(soal.jelaskan(s.isi.batas, s.isi.nilai))
-            self.alat.sorot(s.isi.batas)
-        elif s.jenis == "batas":
-            saran = meter.saran_batas(s.isi.fungsi, s.isi.nilai)
-            self.pembahasan.setText(f"Yang paling pas: {saran.nama}.")
-        else:
-            self.pembahasan.setText(f"{s.isi.pilihan[0]}. {s.isi.alasan}")
+        self.pembahasan.setText(self._jelaskan(s))
         self.tombol.setText("Berikutnya" if self.ke + 1 < len(self.soal) else "Selesai")
         self.tombol.setFocus()
+
+    def _jelaskan(self, s):
+        """Penjelasan satu soal setelah dijawab."""
+        if s.jenis == "baca":
+            self.alat.sorot(s.isi.batas)
+            return soal.jelaskan(s.isi.batas, s.isi.nilai)
+        if s.jenis == "batas":
+            return f"Yang paling pas: {meter.saran_batas(s.isi.fungsi, s.isi.nilai).nama}."
+        return f"{s.isi.pilihan[0]}. {s.isi.alasan}"
 
     def _selesai(self):
         benar = sum(s.benar for s in self.soal)
@@ -363,8 +367,8 @@ class HalamanKasus(HalamanUkur):
         if self.kasus is None or self.selesai:
             return
         self.putus += bacaan.kode == "putus"
-        if bacaan.kode in GAWAT:
-            self.umpan.tampilkan(*pesan_bacaan(bacaan, self.alat.batas, self.benda))
+        if bacaan.kode in self.GAWAT:
+            self.umpan.tampilkan(*self._pesan(bacaan))
         else:
             self.umpan.tampilkan()
         self.jeda.start()
@@ -372,16 +376,22 @@ class HalamanKasus(HalamanUkur):
     def _catat_ukuran(self):
         b, batas = self.alat.bacaan, self.alat.batas
         merah, hitam = self.alat.kontak["merah"], self.alat.kontak["hitam"]
-        if self.selesai or not (merah and hitam) or b.kode not in ("pas", "buka", "terbalik"):
+        teks = "" if self.selesai or not (merah and hitam) else self._tulis_ukuran(b, batas)
+        if not teks:
             return
-        if b.kode == "buka":
-            teks = "tidak tersambung"
-        else:
-            nilai = meter.bulatkan(b.nilai / batas.basis, 2)
-            teks = meter.tulis_nilai(0.0 if abs(b.posisi) < 0.004 else nilai, batas.satuan)
         saklar = "" if self.benda.menyala else ", sakelar OFF"
         self.ukuran[f"{merah}–{hitam} di {batas.nama}{saklar}"] = teks
         self._tulis_buku()
+
+    @staticmethod
+    def _tulis_ukuran(b, batas):
+        """Hasil ukur untuk dicatat, atau "" jika tidak bisa dipakai."""
+        if b.kode == "buka":
+            return "tidak tersambung"
+        if b.kode not in ("pas", "terbalik"):
+            return ""
+        nilai = meter.bulatkan(b.nilai / batas.basis, 2)
+        return meter.tulis_nilai(0.0 if abs(b.posisi) < 0.004 else nilai, batas.satuan)
 
     def _tulis_buku(self):
         if not self.ukuran:
