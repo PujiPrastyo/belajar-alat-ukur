@@ -5,14 +5,18 @@ Butuh PyQt5 (pip install PyQt5).
 """
 
 import sys
+from pathlib import Path
 
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QIcon
 from PyQt5.QtWidgets import QApplication
 
-import bahasa
-from gambar import ikon
-from tampilan import Aplikasi
+# Halaman lembar kerjanya dipinjam dari osiloskop.
+sys.path.append(str(Path(__file__).resolve().parent.parent / "Osiloskop"))
+
+import bahasa  # noqa: E402
+from gambar import ikon  # noqa: E402
+from tampilan import Aplikasi  # noqa: E402
 
 
 def main():

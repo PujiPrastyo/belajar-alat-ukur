@@ -10,6 +10,7 @@ from PyQt5.QtWidgets import QWidget
 
 import gambar
 import gambar_psu as gp
+from papan_ketik import Bagian, PapanKetik
 from perbesaran import Perbesaran
 from psu import BENDA, Psu
 
@@ -40,6 +41,7 @@ class MejaPsu(QWidget):
         self._animasi = {}
         self._belakang = self._panel = None
         self._skala, self._geser = 1.0, QPointF()
+        self.papan_ketik = PapanKetik(self)
         self.lensa = Perbesaran(self, gp.LEBAR, gp.TINGGI)
         self.folder_usb = None               # folder yang berperan sebagai flashdisk
         self.psu.lanjut.tulis_usb = self._tulis_usb
@@ -266,6 +268,26 @@ class MejaPsu(QWidget):
     def _kabel_di(self, titik):
         return next((w for w in ("merah", "hitam")
                      if math.dist(self._pose[w], (titik.x(), titik.y())) < 15), None)
+
+    def bagian_ketik(self):
+        """Bagian yang bisa dipilih dengan papan ketik, lihat papan_ketik.py."""
+        nama = {"KIRI": "◀", "KANAN": "▶"}
+        hasil = [Bagian(nama.get(n, n), gp.letak_bagian(n)) for n in gp.TOMBOL]
+        hasil += [Bagian("Kenop putar", gp.letak_bagian("kenop"), True), Bagian("Layar", gp.LAYAR)]
+        for warna, isi in (("merah", "Kabel merah"), ("hitam", "Kabel hitam")):
+            x, y = self._pose[warna]
+            hasil.append(Bagian(isi, QRectF(x - 17, y - 17, 34, 34), True,
+                                putar=lambda arah, w=warna: self._geser_kabel(w, arah)))
+        return hasil
+
+    def _geser_kabel(self, warna, arah):
+        """Memindahkan satu kabel ke terminal berikutnya yang masih kosong."""
+        lain = self.kabel["hitam" if warna == "merah" else "merah"]
+        semua = [n for n in gp.TITIK if n != lain]
+        kini = self.kabel[warna]
+        tujuan = semua[(semua.index(kini) + arah) % len(semua) if kini else 0]
+        self.pasang_kabel(**{**self.kabel, warna: tujuan})
+        self.bunyi.emit("tempel")
 
     def bagian_di(self, titik):
         """Kunci di BAGIAN untuk latihan mengenal panel."""

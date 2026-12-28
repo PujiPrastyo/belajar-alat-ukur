@@ -17,6 +17,7 @@ from widget import Daftar, Umpan, label, tombol
 
 class PelajaranLcr(HalamanPelajaran):
     DAFTAR, JUDUL = lcr_pelajaran.DAFTAR, "Jalur belajar DE-5000"
+    ISTILAH = lcr_pelajaran.ISTILAH
 
 
 class KenaliLcr(Kenali):
@@ -104,7 +105,7 @@ class KasusLcrMeter(HalamanKasusDasar):
     def _pasang(self, rusak):
         self.komponen, self.diukur = self.kasus.komponen(rusak), set()
         # Kabelnya belum dinolkan hanya di kasus yang memang memintanya.
-        self.alat.awal(nol="nolkan" not in self.kasus.cerita, rak=self.komponen)
+        self.alat.awal(nol=self.kasus.nol, rak=self.komponen)
 
     def _keadaan(self):
         k = self.alat.terpasang

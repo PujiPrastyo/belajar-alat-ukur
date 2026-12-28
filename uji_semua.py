@@ -1,6 +1,6 @@
 """Menjalankan semua tes proyek ini, beberapa sekaligus. Jalankan: python uji_semua.py
 
-    python uji_semua.py logika        hanya tes tanpa jendela (sekitar 1 menit)
+    python uji_semua.py logika        hanya tes tanpa jendela (sekitar 3 menit)
     python uji_semua.py tampilan      hanya tes yang mengoperasikan jendelanya
     python uji_semua.py kontras       hanya yang namanya mengandung kata ini
 
@@ -27,7 +27,11 @@ TAMPILAN = (
     "ui_kontras.py", "ui_acak_rakit.py 5", "ui_proyek.py", "ui_lembar.py", "ui_kasus.py",
     "ui_multimeter_lab.py", "ui_papan.py", "ui_letak_meter.py", "ui_geser_komponen.py",
     "ui_atur_ulang.py", "ui_gambar_readme.py", "ui_setelan_tunggal.py Osiloskop",
-    "ui_setelan_tunggal.py Multimeter")
+    "ui_setelan_tunggal.py Multimeter", *(f"ui_panduan.py {x}" for x in ("id", "en")),
+    *(f"ui_inggris.py {x}" for x in ("multimeter digital lcr", "osiloskop logika",
+                                     "pembangkit catudaya lab")),
+    *(f"ui_potong.py {x}" for x in ("id", "en", "id terbesar", "en terbesar", "id kecil",
+                                    "en kecil")))
 # Hitungan gagal di baris terakhir uji tampilan, dalam beberapa bentuk.
 _GAGAL = (r"gagal (\d+) error (\d+)", r"\[\d+, (\d+)\] (\d+)", r"kurang kontras (\d+)", r"galat (\d+)")
 

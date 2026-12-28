@@ -4,12 +4,12 @@
 
 <p align="center">
   Putar kenopnya, tempelkan probenya, lalu baca hasilnya seperti pada alat sungguhan.<br>
-  Tujuh alat ukur dan satu meja lab, semuanya berbahasa Indonesia.
+  Tujuh alat ukur dan satu meja lab, dalam bahasa Indonesia atau Inggris.
 </p>
 
 <p align="center">
   <a href="https://github.com/PujiPrastyo/belajar-alat-ukur/releases/latest"><img src="dokumen/unduh.webp" alt="Unduh untuk Windows" width="300"></a><br>
-  <sub>Windows 10 atau 11, 64-bit. Tidak butuh internet setelah terpasang. <a href="RIWAYAT.md">Lihat yang baru</a></sub>
+  <sub>Windows 10 atau 11, 64-bit. Tidak butuh internet setelah terpasang. <a href="RIWAYAT.md">Lihat yang baru</a> · <a href="#in-english">In English</a></sub>
 </p>
 
 <p align="center">
@@ -29,7 +29,7 @@
     </td>
     <td width="33%" valign="top">
       <h3>Rusaknya dicari sendiri</h3>
-      Ada 33 barang dan rangkaian yang bermasalah. Sebabnya Anda temukan dengan mengukur.
+      Ada 39 barang dan rangkaian yang bermasalah. Sebabnya Anda temukan dengan mengukur.
     </td>
   </tr>
 </table>
@@ -63,7 +63,7 @@
     <td width="25%" align="center" valign="top">
       <a href="dokumen/logika.webp"><img src="dokumen/ubin-logika.webp" alt="Logic analyzer, meniru 8 kanal, PulseView"></a><br>
       <b>Logic analyzer</b><br>
-      <sub>8 kanal, PulseView<br>11 pelajaran</sub>
+      <sub>8 kanal, PulseView<br>12 pelajaran</sub>
     </td>
     <td width="25%" align="center" valign="top">
       <a href="dokumen/pembangkit.webp"><img src="dokumen/ubin-pembangkit.webp" alt="Pembangkit fungsi, meniru GW Instek SFG-2110"></a><br>
@@ -104,6 +104,14 @@ dan ada petunjuk bertahap jika Anda buntu.
 3. **Pakai di Meja lab.** Rakit proyek, cari kerusakan, lalu cetak lembar kerjanya dan ulangi dengan
    alat asli.
 
+Berandanya menunjukkan sampai di mana Anda. Setiap garis di busurnya satu pelajaran, dan jarumnya menunjuk
+yang berikutnya. Angka kemajuan di gambar ini contoh.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="dokumen/beranda-gelap.webp">
+  <img src="dokumen/beranda-terang.webp" alt="Beranda dengan satu multimeter besar di bawah busur skala, dan delapan alat berjajar di bawahnya">
+</picture>
+
 > [!WARNING]
 > Lulus di simulator bukan berarti siap mengukur listrik PLN. Ikuti buku petunjuk alat Anda, dan
 > kerjakan tegangan tinggi bersama orang yang berpengalaman.
@@ -116,6 +124,9 @@ dan ada petunjuk bertahap jika Anda buntu.
    muncul karena installernya belum bertanda tangan digital.
 
 Kemajuan belajar hanya tersimpan di komputer Anda, dan bisa dicadangkan lewat **Setelan**.
+
+Alatnya juga bisa dipakai tanpa mouse: Tab untuk memilih alat, panah untuk berpindah, Enter untuk
+menekan, serta + dan − untuk memutar kenop.
 
 ## Selengkapnya
 
@@ -142,7 +153,7 @@ transistor, MOSFET, op-amp, dan IC 555.
 <details>
 <summary><b>Dipakai bersama alat asli</b></summary>
 
-- Enam belas lembar kerja bisa dicetak. Ketik hasil ukurnya di aplikasi, dan aplikasinya menunjukkan
+- Tiga puluh tiga lembar kerja bisa dicetak. Ketik hasil ukurnya di aplikasi, dan aplikasinya menunjukkan
   mana yang wajar sambil memperhitungkan toleransi komponen.
 - Rekaman alat asli bisa dibuka: berkas CSV dari GDS-1022, dan berkas `.sr` dari PulseView.
 
@@ -150,13 +161,6 @@ transistor, MOSFET, op-amp, dan IC 555.
 
 <details>
 <summary><b>Gambar lainnya</b></summary>
-
-Beranda, dengan kemajuan setiap alat dan pencarian materi (Ctrl+K). Angka kemajuannya contoh.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="dokumen/beranda-gelap.webp">
-  <img src="dokumen/beranda-terang.webp" alt="Beranda dengan ajakan belajar, grafik kegiatan tujuh hari, dan kartu untuk delapan bagian">
-</picture>
 
 Proyek lampu kedip IC 555, dengan dua gelombangnya di layar osiloskop:
 
@@ -167,6 +171,16 @@ Tanggapan frekuensi tapis RC. Titik ukurnya berimpit dengan hitungannya:
 ![Kurva tanggapan frekuensi tapis RC, titik ukurnya berimpit dengan hitungan](dokumen/kurva.webp)
 
 </details>
+
+## In English
+
+A Windows simulator for learning to use electronic test instruments before you touch the real ones: an
+analog and a digital multimeter, an LCR meter, an oscilloscope, a logic analyzer, a function generator,
+and a programmable power supply. The lab bench connects them all to one breadboard, and the circuit on
+it is really calculated. There are 90 lessons, 9 projects, and 39 faults to find.
+
+The app starts in Indonesian. To switch, click the gear on the left, then choose **English** under
+**Bahasa / Language**.
 
 Ditulis dengan Python dan PyQt5. Untuk menjalankan atau mengubah kodenya, baca
 [PENGEMBANG.md](PENGEMBANG.md).

@@ -32,7 +32,7 @@ class AlurHarian:
         self.nomor = label(nama="redup")
         self.pembuka = label()
         self.isi.insertWidget(0, self.nomor)
-        self.isi.insertWidget(3, self.pembuka)
+        self.isi.insertWidget(self.isi.indexOf(self.pertanyaan) + 1, self.pembuka)
 
     def masuk(self):
         self._bebaskan()
@@ -348,7 +348,10 @@ class HalamanKasus(Halaman):
             self._siapkan()
 
     def kasus_baru(self):
-        self.kasus = random.choice([k for k in kasus.DAFTAR if k is not self.kasus])
+        self.mulai(random.choice([k for k in kasus.DAFTAR if k is not self.kasus]))
+
+    def mulai(self, k):
+        self.kasus = k
         self.rusak = random.choice(list(self.kasus.tindakan))
         self._siapkan()
 

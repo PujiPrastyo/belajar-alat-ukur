@@ -4,7 +4,7 @@ from PyQt5.QtCore import QLineF, QMarginsF, QRectF, Qt
 from PyQt5.QtGui import QColor, QFont, QPageLayout, QPageSize, QPainter, QPdfWriter, QPen
 
 from lembar_alat import status, tulis
-from ringkasan import LEBAR, TEPI, _butir, _tulis
+from tulisan_pdf import LEBAR, TEPI, _butir, _tulis
 
 _BULAN = ("Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September",
           "Oktober", "November", "Desember")

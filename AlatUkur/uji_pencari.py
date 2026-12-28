@@ -104,11 +104,19 @@ class UjiPencari(unittest.TestCase):
                 self.assertIn(t.judul, teks.replace("\u00a0", " "), (t.alat, t.kunci))
         self.assertGreaterEqual(len(sudah), 22)
 
+    def test_kasus_dan_lembar(self):
+        """Yang punya halaman Kasus atau Lembar juga ditemukan pencarian, tanpa kecuali."""
+        ada = {(t.alat, t.jenis) for t in self.semua}
+        for kunci, a in self.w.alat.items():
+            for halaman in ("kasus", "lembar"):
+                if halaman in a.buka().halaman:
+                    self.assertIn((kunci, halaman), ada)
+
     def test_kotak(self):
         """Ctrl+K membuka kotaknya. Panah, Enter, dan Esc bekerja."""
         w = self.w
         w.pilih("beranda")
-        w.beranda.sorotan.cari.click()
+        w.tombol_cari.click()
         k = w.cari
         self.assertTrue(k.isVisible())
         self.assertIn("Contoh", k.kabar.text())

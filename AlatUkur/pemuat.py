@@ -10,13 +10,19 @@ import sys
 import types
 from pathlib import Path
 
+import terjemah
+
 
 class Pemuat:
-    def __init__(self, folder, awalan):
-        """folder: satu folder, atau beberapa. Yang disebut lebih dulu didahulukan."""
+    def __init__(self, folder, awalan, kecuali=()):
+        """folder: satu folder, atau beberapa. Yang disebut lebih dulu didahulukan.
+
+        kecuali: modul yang tetap diimpor seperti biasa, supaya hanya ada satu.
+        """
         self.awalan = awalan
         daftar = [folder] if isinstance(folder, (str, Path)) else folder
-        self.nama = {p.stem: p for f in reversed(daftar) for p in Path(f).glob("*.py")}
+        self.nama = {p.stem: p for f in reversed(daftar) for p in Path(f).glob("*.py")
+                     if p.stem not in kecuali}
         self.modul = {}
         self._bawaan = {**vars(builtins), "__import__": self._impor}
 
@@ -35,7 +41,7 @@ class Pemuat:
         m.__dict__["__builtins__"] = self._bawaan
         self.modul[nama] = sys.modules[m.__name__] = m   # dataclass mencarinya di sys.modules
         try:
-            exec(compile(berkas.read_text(encoding="utf-8"), str(berkas), "exec"), m.__dict__)
+            exec(terjemah.kompilasi(berkas), m.__dict__)
         except BaseException:
             del self.modul[nama], sys.modules[m.__name__]
             raise

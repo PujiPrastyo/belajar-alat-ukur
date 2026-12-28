@@ -93,6 +93,8 @@ CARA = {
     "nack": lambda m: pasang_pembaca(m, "i2c", scl=0, sda=1),
     "flash": lambda m: pasang_pembaca(m, "spi", clk=1, miso=3, mosi=2, cs=0),
     "mode": lambda m: pasang_pembaca(m, "spi", clk=1, miso=3, mosi=2, cs=0, cpha=1),
+    "suhu1w": lambda m: pasang_pembaca(m, "onewire", owr=0),
+    "duty": lambda m: pasang_pembaca(m, "pwm", data=0),
     "tanpa_gnd": _kabel(GND="GND"), "lemah": _kabel(GND="GND", D0="TX"),
     "pantul": lambda m: (picu(m, D0="f"), m.pv.tombol_rekam.click()),
     "rs232": _kabel(GND="GND", D0="TTL"),
@@ -133,7 +135,8 @@ class UjiTugas(DasarUji):
         m = MejaLogika(random.Random(4))
         for kunci, awalan, ke in (("teks", "RX data", 0), ("baud", "RX data", 0), ("alamat",
                                                                                    "Address", 0),
-                                  ("nack", "Address", 0), ("flash", "MISO", 1), ("mode", "MISO", 1)):
+                                  ("nack", "Address", 0), ("flash", "MISO", 1), ("mode", "MISO", 1),
+                                  ("suhu1w", "", 2)):
             t = la_pelajaran.ModulTugas.KUNCI[kunci]
             t.siapkan(m.o)
             CARA[kunci](m)

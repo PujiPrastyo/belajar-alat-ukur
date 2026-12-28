@@ -4,7 +4,7 @@ import sfg_pelajaran
 import sfg_ringkasan
 from alat_sfg import MejaSfg
 from sfg_halaman import (BebasSfg, HalamanMisteri, HalamanSetel, HarianSfg, KemajuanSfg, KenaliSfg,
-                         MisiSfg, PelajaranSfg, PraktikSfg, UjianSfg)
+                         LembarSfg, MisiSfg, PelajaranSfg, PraktikSfg, UjianSfg)
 from tampilan import Aplikasi as AplikasiOsiloskop
 
 
@@ -15,7 +15,8 @@ class Aplikasi(AplikasiOsiloskop):
         ("Latihan", [("setel", "Setel", HalamanSetel), ("praktik", "Praktik", PraktikSfg),
                      ("kenali", "Kenali", KenaliSfg), ("ujian", "Ujian", UjianSfg)]),
         ("Rangkaian", [("misteri", "Kotak misteri", HalamanMisteri)]),
-        ("Alat", [("bebas", "Coba bebas", BebasSfg), ("misi", "Misi alat asli", MisiSfg)]),
+        ("Alat", [("bebas", "Coba bebas", BebasSfg)]),
+        ("Alat asli", [("misi", "Misi", MisiSfg), ("lembar", "Lembar", LembarSfg)]),
     ]
     JUDUL, PDF = "Belajar Pembangkit SFG-2110", "Ringkasan SFG-2110.pdf"
     PELAJARAN = sfg_pelajaran.DAFTAR

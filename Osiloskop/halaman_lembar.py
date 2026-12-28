@@ -208,3 +208,18 @@ class HalamanLembarAlat(Halaman):
                                           "dibuka di aplikasi lain.")
             return
         self.umpan.tampilkan("", f"Tersimpan: {Path(berkas).name}.")
+
+
+class HalamanLembarMisi(HalamanLembarAlat):
+    """Lembar yang contohnya diambil dari misi alat yang sama."""
+    MISI = ()
+    CONTOH = {}                              # {kunci lembar: kunci misi}
+
+    def _pasang(self, lembar):
+        kunci = self.CONTOH[(lembar or self.DAFTAR[0]).kunci]
+        a = self.alat
+        sumber, tempat = next(m for m in self.MISI if m.kunci == kunci).contoh(a.o)
+        a.ganti_sumber(sumber)
+        a.pasang(0, tempat)
+        a.pasang(1, None)
+        a.segarkan()

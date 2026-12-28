@@ -582,7 +582,9 @@ class UjiKomponen(HalamanDiagnosis):
     def _siapkan(self):
         super()._siapkan()
         nama = self.benda.nama
-        self.judul.setText(f"{nama} ini masih baik?")
+        # Huruf besarnya hanya di awal kalimat, dan itu berbeda di setiap bahasa.
+        isi = f"{nama if nama.isupper() else nama[0].lower() + nama[1:]} ini masih baik?"
+        self.judul.setText(isi[0].upper() + isi[1:])
         self.petunjuk.setText(self.benda.petunjuk)
 
     def _daftar_pilihan(self):

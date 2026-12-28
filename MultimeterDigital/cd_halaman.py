@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from PyQt5.QtWidgets import QWidget
 
 import benda as bnd
+import cd_lembar
 import cd_pelajaran
 import cd_soal
 import gambar_cd
@@ -15,6 +16,7 @@ from cd_soal import koma, nama_fungsi
 from halaman import CariKerusakan, Halaman, HalamanDiagnosis, HalamanKemajuan, HalamanUkur
 from halaman_belajar import Belajar, Kenali, Ujian
 from halaman_lanjut import HalamanKasus, Harian
+from halaman_lembar import HalamanLembarAlat
 from widget import (Daftar, DaftarLangkah, PilihanGanda, TombolProbe, Umpan, label, tombol)
 
 GAWAT = ("fungsi", "bahaya", "putus", "sekring", "kecil")
@@ -57,7 +59,7 @@ class _Ukur(HalamanUkur):
 
 
 class PelajaranCd(Belajar):
-    DAFTAR = cd_pelajaran.DAFTAR
+    DAFTAR, ISTILAH = cd_pelajaran.DAFTAR, gambar_cd.ISTILAH
 
 
 class KenaliCd(Kenali):
@@ -292,8 +294,9 @@ class KomponenCd(_Ukur, HalamanDiagnosis):
 
     def _siapkan(self):
         super()._siapkan()
-        self.judul.setText(f"Bagaimana kondisi {self.benda.nama.replace('Transistor', 'transistor')}"
-                           " ini?".replace("  ", " "))
+        nama = self.benda.nama               # singkatan seperti LED tetap berhuruf besar
+        self.judul.setText(
+            f"Bagaimana kondisi {nama if nama.isupper() else nama[0].lower() + nama[1:]} ini?")
         self.petunjuk.setText(self.ISI[type(self.benda)][0])
 
     def _daftar_pilihan(self):
@@ -676,3 +679,28 @@ class MisiCd(Halaman):
                                ("hampir", f"Biasanya tidak begitu. {self.misi.alasan} Coba ulangi "
                                           "langkahnya.")))
         self.hasil.emit(benar)
+
+
+# --- Lembar kerja alat asli ----------------------------------------------
+
+class LembarCd(HalamanLembarAlat):
+    DAFTAR, ALAT = cd_lembar.DAFTAR, "CD800a"
+    # Contoh di simulator: bendanya, lalu fungsi alatnya.
+    CONTOH = {"rel": (lambda: bnd.Sumber("AA", 1.56, tertulis=1.5), "DCV"),
+              "dioda": (bnd.Dioda, "DIODA"),
+              "kapasitor": (lambda: bnd.KapasitorBernilai(100e-9), "CAP"),
+              "pembagi": (lambda: bnd.PembagiUji(100e3), "DCV")}
+
+    def _bebaskan(self):
+        """Alatnya disiapkan seluruhnya oleh _pasang()."""
+
+    def _pasang(self, lembar):
+        a = self.alat
+        if lembar is None:
+            a.putar("OFF")
+            a.pasang(None)
+            return
+        buat, fungsi = self.CONTOH[lembar.kunci]
+        a.pasang(buat())
+        a.ke_fungsi(fungsi)
+        a.tempel()

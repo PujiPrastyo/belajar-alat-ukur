@@ -11,9 +11,12 @@ from PyQt5.QtWidgets import (QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLab
                              QMessageBox, QVBoxLayout, QWidget)
 
 import cocok
+import misi
+import osi_lembar
 import rekaman
 import satuan
 from halaman import Halaman
+from halaman_lembar import HalamanLembarMisi
 from osilo import VOLT_DIV, WAKTU_DIV
 from widget import Umpan, label, tombol
 
@@ -417,3 +420,8 @@ class HalamanCocok(Halaman):
             self.umpan.tampilkan("salah", "Laporannya tidak bisa disimpan di sana.")
             return
         self.umpan.tampilkan("tepat", f"Tersimpan: {Path(berkas).name}.")
+
+
+class HalamanLembar(HalamanLembarMisi):
+    DAFTAR, ALAT, MISI = osi_lembar.DAFTAR, "GDS-1022", misi.DAFTAR
+    CONTOH = {"uji": "uji", "riak": "riak", "dengung": "sentuh"}

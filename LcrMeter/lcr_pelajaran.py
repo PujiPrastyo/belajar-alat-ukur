@@ -31,6 +31,14 @@ BAGIAN = {
     "JACK+": ("terminal +", "Untuk steker banana merah."),
 }
 
+# Tulisan di materi pelajaran yang menunjuk ke bagiannya.
+ISTILAH = {
+    "angka besar": "layar", "angka kecil": "layar2", "LCR AUTO": "LCR", "frekuensi tinggi": "FREQ",
+    "CAL": "CAL", "ESR": "DQ", "hambatan seri": "SERPAL", "REL %": "REL", "SORTING": "SORTING",
+    "SETUP": "SETUP", "ENTER": "ENTER", "panah kiri": "DQ", "kabel jepit": "SLOT",
+    "layar utama": "layar",
+}
+
 DAFTAR = [
     Pelajaran("panel", "Mengenal panel DE-5000",
               "LCR meter mengukur induktansi (L), kapasitansi (C), dan hambatan (R).\n\nCaranya: "

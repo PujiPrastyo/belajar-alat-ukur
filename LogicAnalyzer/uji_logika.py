@@ -4,8 +4,9 @@ import random
 import unittest
 
 import jalur
-from jalur import PAPAN
-from logika import LAJU, Sesi, jalur_terpasang
+from jalur import PAPAN, crc_dallas, onewire, tetap
+from logika import LAJU, Rekaman, Sesi, cuplik, jalur_terpasang
+from pembaca import Pembaca
 
 
 def sesi(papan, kabel, laju, banyak=100_000, gnd=True, **picu):
@@ -148,6 +149,50 @@ class UjiPembaca(unittest.TestCase):
         s = sesi("i2c", {0: "SCL", 1: "SDA"}, 4e6, 20_000)
         p = baca(s, "i2c", {"scl": 0})
         self.assertEqual((p.lengkap, p.baris), (False, []))
+
+
+class UjiOneWireDanPwm(unittest.TestCase):
+    def rekam(self, papan, pin, jenis, kanal, laju=1e6, banyak=100_000, **pilihan):
+        return self.baca(PAPAN[papan].pin[pin], jenis, kanal, laju, banyak, **pilihan)
+
+    def baca(self, jalur_, jenis, kanal, laju=1e6, banyak=100_000, **pilihan):
+        p = Pembaca(jenis)
+        p.kanal[kanal] = 0
+        p.pilihan.update(pilihan)
+        p.baca(Rekaman(laju, banyak, [cuplik(jalur_, 0.0, laju, banyak)]))
+        return p
+
+    def test_ds18b20(self):
+        p = self.rekam("onewire", "DQ", "onewire", "owr")
+        self.assertEqual([t.jenis for t in p.tanda("start", "ack")][:2], ["start", "ack"])
+        self.assertEqual(p.tanda("alamat")[0].teks[0], "ROM command: 0xCC 'Skip ROM'")
+        data = [t.nilai for t in p.tanda("data")][:10]
+        self.assertEqual(data[:3], [0xBE, 0xB1, 0x01])
+        self.assertEqual(data[9], crc_dallas(data[1:9]))
+        self.assertAlmostEqual((data[2] << 8 | data[1]) / 16, 27.06, 2)
+
+    def test_crc(self):
+        """Contoh dari catatan aplikasi pabriknya: ROM 02 1C B8 01 00 00 00, pemeriksanya A2."""
+        self.assertEqual(crc_dallas((0x02, 0x1C, 0xB8, 0x01, 0, 0, 0)), 0xA2)
+
+    def test_match_rom(self):
+        isi = (0x55, 1, 2, 3, 4, 5, 6, 7, 8, 0x44)
+        p = self.baca(onewire(isi, 0.02), "onewire", "owr", banyak=15_000)
+        self.assertEqual([t.nilai for t in p.tanda("alamat")], list(isi[:9]))
+        self.assertEqual([t.nilai for t in p.tanda("data")], [0x44])
+
+    def test_pwm(self):
+        p = self.rekam("pwm", "MOTOR", "pwm", "data")
+        t = p.tanda("data")[3]
+        self.assertAlmostEqual(t.nilai, 25, 1)
+        self.assertEqual(p.baris[1][1][3].teks[0], "1.0 ms")
+        p = self.rekam("pwm", "MOTOR", "pwm", "data", polaritas="active-low")
+        self.assertAlmostEqual(p.tanda("data")[3].nilai, 75, 1)
+
+    def test_tanpa_sinyal(self):
+        for jenis, kanal in (("onewire", "owr"), ("pwm", "data")):
+            self.assertFalse(Pembaca(jenis).lengkap)
+            self.assertEqual(self.baca(tetap(1), jenis, kanal, banyak=1000).tanda("data"), [])
 
 
 if __name__ == "__main__":

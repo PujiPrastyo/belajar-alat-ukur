@@ -13,7 +13,7 @@ import ringkasan
 import tema
 from alat import Osiloskop
 from halaman import (BacaLayar, Bebas, HalamanKemajuan, HalamanPelajaran, Kenali, Praktik)
-from halaman_alat import HalamanCatatan, HalamanCocok, HalamanRekaman
+from halaman_alat import HalamanCatatan, HalamanCocok, HalamanLembar, HalamanRekaman
 from halaman_lanjut import HalamanGabungan, HalamanKasus, HalamanKlip, HalamanMisi, Harian
 from halaman_rakit import HalamanRakit
 from halaman_ujian import HalamanUjian
@@ -21,6 +21,8 @@ from kemajuan import BERKAS, Kemajuan
 from pengaturan import Pengaturan
 from suara import Suara
 from widget import GAYA, label, tombol
+
+LEBAR_PANEL = 330
 
 
 class Aplikasi(QWidget):
@@ -34,8 +36,9 @@ class Aplikasi(QWidget):
         ("Rangkaian", [("rakit", "Rakit", HalamanRakit), ("kasus", "Kasus", HalamanKasus),
                        ("klip", "Klip", HalamanKlip),
                        ("gabungan", "Gabungan", HalamanGabungan)]),
-        ("Alat", [("bebas", "Bebas", Bebas), ("misi", "Misi", HalamanMisi),
-                  ("rekaman", "Rekaman", HalamanRekaman), ("catatan", "Catatan", HalamanCatatan)]),
+        ("Alat", [("bebas", "Coba bebas", Bebas)]),
+        ("Alat asli", [("misi", "Misi", HalamanMisi), ("rekaman", "Rekaman", HalamanRekaman),
+                       ("catatan", "Catatan", HalamanCatatan), ("lembar", "Lembar", HalamanLembar)]),
     ]
 
     JUDUL, PDF = "Belajar Osiloskop GDS-1022", "Ringkasan GDS-1022.pdf"
@@ -93,7 +96,6 @@ class Aplikasi(QWidget):
         for kunci, tab, kelas in self.TANPA_TAB:
             self._tambah_halaman(kunci, kelas)
             self.tab_kunci[kunci] = self.tab_kunci[tab]
-        self.baris_tab.setFixedHeight(32)
         self.grup.idClicked.connect(lambda i: self.pilih(self.terakhir[i]))
         self.tab.idClicked.connect(lambda i: self.pilih(self._urutan[i]))
         if "pelajaran" in self.halaman:
@@ -107,8 +109,8 @@ class Aplikasi(QWidget):
         self.alat.catatan.connect(lambda t: self.sekarang.saat_catatan(t))
         self.alat.bunyi.connect(self.suara.bunyikan)
 
-        kartu = QFrame(objectName="panel")
-        kartu.setFixedWidth(330)
+        self.kartu = kartu = QFrame(objectName="panel")
+        self.atur_ukuran()
         isi = QVBoxLayout(kartu)
         isi.setContentsMargins(18, 16, 18, 12)
         isi.setSpacing(12)
@@ -144,6 +146,12 @@ class Aplikasi(QWidget):
         kolom.addWidget(kartu)
         baris.addLayout(kolom)
         self.pilih(self.AWAL)
+
+    def atur_ukuran(self):
+        """Panelnya melebar mengikuti ukuran tulisan di tema.skala."""
+        self.kartu.setFixedWidth(round(LEBAR_PANEL * tema.skala))
+        self.baris_tab.setFixedHeight(round(32 * tema.skala))
+        self.setStyleSheet(tema.gaya(GAYA))
 
     def _tombol_tab(self, tulisan, gaya, grup, nomor):
         t = QPushButton(tulisan, objectName=gaya, checkable=True)

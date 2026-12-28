@@ -7,12 +7,8 @@ GAYA = """
 QLabel { font-family: "Segoe UI"; font-size: 14px; color: #1d2529; }
 #judul { font-family: "Bahnschrift SemiBold", "Segoe UI Semibold"; font-size: 27px; }
 #nama { font-size: 18px; font-weight: bold; }
-#namaalat { font-family: "Bahnschrift SemiBold", "Segoe UI Semibold"; font-size: 19px; }
-#namaringkas { font-family: "Bahnschrift SemiBold", "Segoe UI Semibold"; font-size: 17px; }
-#kartu[ringkas="true"] QPushButton { padding-left: 3px; padding-right: 3px; }
 #tebal { font-weight: bold; }
 #redup { color: #5a666e; }
-#besar { font-family: "Bahnschrift SemiBold", "Segoe UI Semibold"; font-size: 32px; }
 QCheckBox { font-family: "Segoe UI"; font-size: 14px; color: #1d2529; spacing: 8px; }
 QProgressBar { background: #e6ebee; border: none; border-radius: 4px; height: 8px; }
 QProgressBar::chunk { background: #2f9e55; border-radius: 4px; }
@@ -22,7 +18,8 @@ QPushButton:hover { background: #0d6dcc; }
 #kecil { font-weight: normal; color: #1d2529; background: white; border: 1px solid #b9c4cc; }
 #kecil:hover { background: #f1f5f8; }
 #kecil:disabled { color: #8a959d; }
-#pilihan { font-weight: normal; color: #1d2529; background: #e9eef2; border-color: #e9eef2; }
+#pilihan { font-weight: normal; color: #1d2529; background: #e9eef2; border-color: #e9eef2;
+           padding: 3px; }
 #pilihan:hover { background: #dce4ea; }
 #pilihan:checked { font-weight: bold; color: white; background: #0b5cad; border-color: #0b5cad; }
 #tabel { font-family: "Segoe UI"; font-size: 14px; color: #1d2529; background: white;

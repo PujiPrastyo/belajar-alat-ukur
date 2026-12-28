@@ -24,6 +24,7 @@ from widget import Daftar, Umpan, label, tombol
 
 class PelajaranLa(HalamanPelajaran):
     DAFTAR, JUDUL = la_pelajaran.DAFTAR, "Jalur belajar logic analyzer"
+    ISTILAH = la_pelajaran.ISTILAH
 
 
 class KenaliLa(Kenali):

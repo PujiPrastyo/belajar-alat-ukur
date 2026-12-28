@@ -31,6 +31,14 @@ BAGIAN = {
     "GND": ("terminal GND", "Terhubung ke tanah lewat steker, terpisah dari semua kanal."),
 }
 
+# Tulisan di materi pelajaran yang menunjuk ke bagiannya.
+ISTILAH = {
+    "tombol CH": "CH1", "On/Off": "OUT1", "F1": "fungsi", "F3": "fungsi", "F4": "fungsi",
+    "F5": "fungsi", "F6": "fungsi", "CH1+": "1+", "CH1−": "1-", "CH2−": "2-", "Lock": "Lock",
+    "Memory": "Memory", "putar kenop": "kenop", "Sequence": "Advance", "Recorder": "Advance", "CC": "layar",
+    "CV": "layar",
+}
+
 DAFTAR = [
     Pelajaran("panel", "Mengenal panel GPP-4323",
               "Catu daya ini berisi empat sumber tegangan yang terpisah.\n\nCH1 dan CH2: 0–32 V, 3 "

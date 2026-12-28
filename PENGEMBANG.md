@@ -22,7 +22,7 @@ Osiloskop dan multimeter juga bisa dibuka sendiri lewat `Osiloskop/main.py` dan
 python uji_semua.py
 ```
 
-Menjalankan tes logika dan uji tampilan, beberapa sekaligus, enam sampai sepuluh menit. Tidak ada
+Menjalankan tes logika dan uji tampilan, beberapa sekaligus, delapan sampai sepuluh menit. Tidak ada
 jendela yang muncul, dan kemajuan belajar tidak disentuh. Tambahkan `logika`, `tampilan`, atau
 potongan nama untuk menjalankan sebagian saja.
 
@@ -39,9 +39,27 @@ potongan nama untuk menjalankan sebagian saja.
 Dua hal yang perlu diketahui sebelum mengubah kode:
 
 - Beberapa nama modul sama di dua folder, misalnya `gambar.py`. `AlatUkur/pemuat.py` memuatnya
-  terpisah untuk tiap alat.
-- Berkas `bahasa.py`, `pengaturan.py`, `peralihan.py`, `perbesaran.py`, dan `tema.py` harus sama
-  persis di `Osiloskop` dan `Multimeter`.
+  terpisah untuk tiap alat. Modul yang tidak ada di folder alatnya dipinjam dari folder berikutnya,
+  misalnya `papan_ketik.py` dan `halaman_lembar.py` dari `Osiloskop`.
+- Berkas `bahasa.py`, `pengaturan.py`, `peralihan.py`, `perbesaran.py`, `tautan.py`, dan `tema.py`
+  harus sama persis di `Osiloskop` dan `Multimeter`.
+
+## Bahasa
+
+Teks di kode selalu ditulis dalam bahasa Indonesia. `AlatUkur/terjemah.py` menggantinya saat modulnya
+dimuat, dari kamus di `AlatUkur/terjemahan/en`. Setelah menambah atau mengubah teks, jalankan
+`python AlatUkur/uji_terjemah.py`. Tes itu menyebutkan teks yang belum ada di kamus dan isi kamus yang
+tidak dipakai lagi.
+
+| Kunci di kamus | Berlaku untuk |
+|---|---|
+| `"teks"` | teks itu di semua modul alatnya. `umum.json` berlaku untuk semua alat |
+| `"modul:teks"` | teks itu di satu modul saja |
+| `"modul=teks"` | nilai di dalam dict di modul itu saja |
+| teks dengan `{}` | f-string. Urutan isinya bisa ditukar dengan `{0}` dan `{1}` |
+
+Nilai `null` berarti teksnya sengaja tidak diterjemahkan. Jangan memakai teks yang tampil di layar
+sebagai kunci data yang disimpan: pakai `terjemah.asli(teks)`.
 
 ## Membuat versi baru
 

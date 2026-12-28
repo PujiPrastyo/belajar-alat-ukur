@@ -80,14 +80,18 @@ if sys.argv[1] == "W":
         elif x < 0.60 and w.kunci == "lab": pasang(acak.choice("RCDLZQWPMVIUT"), None, " ".join(acak.sample([*gb.LUBANG, "GEN", "+1", "+2", "-1", "-2", "N1", "N2", "S1", "S2"], 6))); apa = "pasang"
         elif x < 0.62: q = [gb._tengah(L.r.papan, i) for i, z in enumerate(L.r.papan.bagian) if z.jenis == "V"]; apa = "roda"; [roda(S, *q[0], acak.choice((-1, 1))) for _ in range(3)] if q and w.kunci == "lab" else None
         elif x < 0.625: L.ganti_rel_s(); apa = "rel S"
-        elif x < 0.645: apa = olah(v)
+        elif x < 0.645: apa = olah(v if v in (S, F, U) else S)
         elif x < 0.66: meter(acak.choice(("merah", "hitam")), acak.choice(gl.TEMPAT)); apa = "meter"; _b = acak.choice([None] * 6 + [z for y in __import__("yx360").BATAS.values() for z in y]); L.pilih_batas(_b, acak.choice(("DCV", "ACV"))) if acak.random() < .6 else None; L.meter_lab.sekring or acak.random() < .5 and L.ganti_sekring()
         elif x < 0.72: probe(acak.choice((0, 1)), acak.choice(L.r.titik)); apa = "probe"
         elif x < 0.76: S.putar(acak.choice(list(gambar.KENOP)), acak.choice((-1, 1))); apa = "putar"
         elif x < 0.92:
             q = [q for q in w.sekarang.findChildren(QPushButton) if q.isVisible() and q.isEnabled()]
             if q: q = acak.choice(q); apa = tekan_tombol(q)
-        else: klik(v, acak.uniform(0, 930), acak.uniform(0, 690)); apa = "klik"
+        elif hasattr(v, "_skala"): klik(v, acak.uniform(0, 930), acak.uniform(0, 690)); apa = "klik"
+        else:                                # logic analyzer: terdiri dari widget biasa
+            from PyQt5.QtCore import QPoint; from PyQt5.QtTest import QTest
+            q = QPoint(acak.randrange(v.width()), acak.randrange(v.height())); c = v.childAt(q) or v; apa = "klik logika"
+            QTest.mouseClick(c, Qt.LeftButton, pos=c.mapFrom(v, q))
         if acak.random() < 0.4: tunggu(130)
         if n % 10 == 0: w.grab()
         lama.append((time.time() - t, apa, L.sfg.modus, round(L.sfg.frek)))

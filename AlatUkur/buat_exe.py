@@ -14,6 +14,7 @@ import PyInstaller.__main__
 from PyQt5.QtWidgets import QApplication
 
 import potret
+import terjemah
 import versi
 from jendela import FOLDER_LAB, folder_kode
 from pemuat import Pemuat
@@ -64,6 +65,13 @@ def bangun(tujuan, satu_berkas=True):
             pilihan += ["--add-data", f"{p}{os.pathsep}{nama}"]
         for m in sorted(pustaka(berkas, sendiri)):
             pilihan += ["--hidden-import", m]
+    # Jendela gabungannya juga dimuat sebagai berkas biasa, supaya bisa diterjemahkan.
+    for p in berkas_kode(FOLDER):
+        pilihan += ["--add-data", f"{p}{os.pathsep}utama"]
+    for m in sorted(pustaka(berkas_kode(FOLDER), {p.stem for p in FOLDER.glob("*.py")})):
+        pilihan += ["--hidden-import", m]
+    for p in terjemah.FOLDER.glob("*/*.json"):
+        pilihan += ["--add-data", f"{p}{os.pathsep}terjemahan/{p.parent.name}"]
     pembuat = Pemuat(folder_kode()["osiloskop"], "osiloskop").ambil("buat_exe")
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as sementara:
         ikon = Path(sementara) / "ikon.ico"

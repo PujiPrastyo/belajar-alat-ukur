@@ -16,6 +16,7 @@ from PyQt5.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
 from PyQt5.QtWidgets import QSizePolicy, QWidget
 
 import tema
+from lembar import BENTUK
 
 LEBAR, TINGGI = 300, 190
 _BULAT = (Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
@@ -140,7 +141,7 @@ def gambar(p, isi, tulisan, tinta="#1d2529", tanda="#0b5cad"):
         elif jenis == "NPN":
             _npn(p, *a, tinta)
         elif jenis in ("sumber", "gen"):
-            _sumber(p, jenis, *a, tinta, tulisan, "kotak" in tulisan)
+            _sumber(p, jenis, *a, tinta, tulisan, BENTUK["kotak"] in tulisan)
         elif jenis == "gnd":
             _gnd(p, *a, tinta)
         elif jenis == "tulis":

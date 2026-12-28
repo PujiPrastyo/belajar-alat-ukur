@@ -3,10 +3,12 @@
 from PyQt5.QtWidgets import QCheckBox, QHBoxLayout
 
 import satuan
+import sfg_lembar
 import sfg_pelajaran
 import sfg_soal
 import sfg_ujian
 from halaman import Halaman, HalamanKemajuan, HalamanPelajaran, Kenali, Praktik
+from halaman_lembar import HalamanLembarMisi
 from halaman_lanjut import AlurHarian, HalamanMisi
 from halaman_setel import HalamanSetelDasar
 from halaman_ujian import HalamanUjian
@@ -16,6 +18,7 @@ from widget import Daftar, Umpan, label, tombol
 
 class PelajaranSfg(HalamanPelajaran):
     DAFTAR, JUDUL = sfg_pelajaran.DAFTAR, "Jalur belajar SFG-2110"
+    ISTILAH = sfg_pelajaran.ISTILAH
 
 
 class KenaliSfg(Kenali):
@@ -306,5 +309,11 @@ class KemajuanSfg(HalamanKemajuan):
         return (f"Pelajaran lulus: {len(d['pelajaran'])} dari {len(sfg_pelajaran.DAFTAR)}.\n"
                 f"Tugas praktik selesai: {len(d['tugas'])} dari {len(sfg_pelajaran.TUGAS)}.\n"
                 f"Misi alat asli: {len(d['misi'])} dari {len(sfg_pelajaran.MISI)}.\n"
-                f"Kotak misteri: {benar} benar dari {jumlah}."
+                + (f"Kotak misteri: {benar} benar dari {jumlah}." if jumlah else
+                   "Kotak misteri: belum dicoba.")
                 + (f"\nNilai ujian terakhir: {d['ujian'][-1]['nilai']}." if d["ujian"] else ""))
+
+
+class LembarSfg(HalamanLembarMisi):
+    DAFTAR, ALAT, MISI = sfg_lembar.DAFTAR, "SFG-2110", sfg_pelajaran.MISI
+    CONTOH = {"beban": "maks", "redam": "redam", "ttl": "ttl"}

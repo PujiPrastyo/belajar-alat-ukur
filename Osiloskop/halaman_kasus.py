@@ -30,6 +30,10 @@ class HalamanKasusDasar(Halaman):
     def _bukti(self):
         return self.kasus.bukti[self.rusak]
 
+    def _bahaya(self):
+        """Peringatan dari alatnya, misalnya masukan yang kelebihan tegangan."""
+        return self.alat.pesan
+
     def __init__(self, alat, kemajuan):
         super().__init__(alat, kemajuan)
         self.kasus, self.rusak, self.selesai = None, None, False
@@ -101,8 +105,9 @@ class HalamanKasusDasar(Halaman):
         if self.kasus is None:
             return
         self.keadaan.setText(self._keadaan())
-        if self.alat.pesan and not self.selesai:
-            self.umpan.tampilkan("salah", self.alat.pesan)
+        pesan = self._bahaya()
+        if pesan and not self.selesai:
+            self.umpan.tampilkan("salah", pesan)
 
     def _tombol_ditekan(self):
         if self.selesai:

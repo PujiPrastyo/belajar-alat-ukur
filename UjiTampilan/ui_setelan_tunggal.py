@@ -2,7 +2,7 @@ import os, pathlib
 AKAR = pathlib.Path(os.environ.get("BELAJAR") or pathlib.Path(__file__).resolve().parent.parent)
 import sys, os, tempfile, json
 from pathlib import Path
-R = AKAR; M = sys.argv[1]; sys.path.insert(0, str(R / M)); sys.dont_write_bytecode = True; os.chdir(tempfile.mkdtemp())
+R = AKAR; M = sys.argv[1]; sys.path.insert(0, str(R / M)); sys.path.append(str(R / "Osiloskop")); sys.dont_write_bytecode = True; os.chdir(tempfile.mkdtemp())
 from PyQt5.QtWidgets import QApplication, QMessageBox, QInputDialog; from PyQt5.QtCore import Qt, QTimer, QEventLoop
 app = QApplication([]); errs = []; sys.excepthook = lambda *e: errs.append(e) or sys.__excepthook__(*e)
 import bahasa; bahasa.pasang(app)

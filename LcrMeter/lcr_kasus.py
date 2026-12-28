@@ -84,6 +84,7 @@ class KasusLcr:
     cerita: str
     bagian: tuple
     rusak: tuple              # ((nama bagian, cara rusak), ...)
+    nol: bool = True          # False: kabel jepitnya belum dinolkan, dan ceritanya memintanya
 
     @property
     def tindakan(self):
@@ -132,7 +133,7 @@ DAFTAR = (
              (_elko("C1", 2.2e-5, 0.4), Bagian("C2", "C", 2.2e-9, 1.2, frek=1e4),
               Bagian("T1", "L", 1.5e-3, 1.9, rupa="trafo", tulisan="1,5mH", frek=1e4),
               Bagian("R1", "R", 0.22, rupa="semen", tulisan="1W 0R22J")),
-             (("T1", "hubung"), ("C1", "kering"), ("R1", "naik"), ("C2", "tembus"))),
+             (("T1", "hubung"), ("C1", "kering"), ("R1", "naik"), ("C2", "tembus")), nol=False),
     KasusLcr("radio", "Radio yang stasiunnya bergeser",
              "Skala radionya tidak cocok lagi, stasiun yang biasa ditemukan jauh di atasnya. Penalanya "
              "terdiri dari L1 dan C1, dengan C2 sebagai penghalus catu dayanya.",

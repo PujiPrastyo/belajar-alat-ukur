@@ -3,7 +3,6 @@
 from PyQt5.QtCore import QMarginsF, QRectF, Qt
 from PyQt5.QtGui import QColor, QImage, QPageLayout, QPageSize, QPainter, QPdfWriter, QPen
 
-import gambar as g
 import gambar_cd as gc
 from cd800a import BATAS, Cd800a
 from cd_soal import koma
@@ -78,12 +77,12 @@ def gambar_alat(p):
         gc.tombol(p, nama)
     gc.kenop(p, gc.SUDUT["V"])
     for warna in ("hitam", "merah"):
-        g.probe(p, warna, *gc.SIMPAN[warna])
+        gc.probe(p, warna, *gc.SIMPAN[warna])
 
 
 def _alat():
     """Alatnya sebagai gambar, karena PDF dari Qt tidak mengenal gradasi melingkar."""
-    ruang = gc.BODI.adjusted(-8, -8, 14, 22)
+    ruang = gc.RUANG.adjusted(-8, -8, 8, 22)
     citra = QImage(round(ruang.width() * 2), round(ruang.height() * 2), QImage.Format_RGB32)
     citra.fill(QColor("white"))
     p = QPainter(citra)

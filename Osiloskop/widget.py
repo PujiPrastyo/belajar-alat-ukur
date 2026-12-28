@@ -23,7 +23,7 @@ GAYA = """
 #grup { background: transparent; border: none; border-bottom: 3px solid #dfe5ea;
         padding: 5px 0 7px 0; font-size: 14px; color: #46525a; }
 #grup:hover { color: #0b5cad; border-bottom-color: #a9c6e3; }
-#grup:checked { color: #0b5cad; border-bottom-color: #0b5cad; font-weight: 600; }
+#grup:checked { color: #0b5cad; border-bottom-color: #0b5cad; }
 #grup:focus { background: #eef4fa; }
 
 #tab { background: #e9eef2; border: 2px solid #e9eef2; border-radius: 8px;

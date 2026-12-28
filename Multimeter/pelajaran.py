@@ -2,6 +2,11 @@
 
 from dataclasses import dataclass
 
+try:
+    from terjemah import asli     # soal yang diulang dikenali dari teks Indonesianya, di bahasa apa pun
+except ImportError:
+    asli = str                    # dibuka sendiri, tanpa pilihan bahasa
+
 
 @dataclass(frozen=True)
 class Pelajaran:

@@ -1,14 +1,9 @@
 """Lembar kerja untuk logic analyzer asli, dengan sebuah Arduino Uno sebagai sumber sinyalnya."""
 
-from lembar_alat import SERIBU, Isian, Lembar, Ukur
+from lembar_alat import SERIBU, Isian, Lembar, Ukur, persen
 
 _PWM = 490.2                                 # pin 9 Arduino Uno: 16 MHz / 64 / 510
 _LEBAR = 64 / 255 / _PWM
-
-
-def _persen(nilai, p):
-    """nilai: fungsi dari isian. p: persen yang masih wajar."""
-    return lambda x: (nilai(x), nilai(x) * (1 - p / 100), nilai(x) * (1 + p / 100))
 
 
 _KABEL = ("Arduino Uno dan kabel USB-nya", "Logic analyzer, PulseView, dan dua kabel penjepit")
@@ -20,10 +15,10 @@ DAFTAR = (
             "Rekam di 1 MHz, 100 k cuplikan.",
             "Dengan kursor, ukur satu periode, lalu satu pulsa tinggi."), (),
            (Ukur("frek", "Frekuensi", "Hz", "Kursor dari tepi naik ke tepi naik.",
-                 _persen(lambda x: _PWM, 2.5),
+                 persen(lambda x: _PWM, 2.5),
                  ((2, "Itu frekuensi pin 5 dan 6. Periksa nomor pinnya."), *_SETENGAH[1:], *SERIBU)),
             Ukur("lebar", "Lebar pulsa tinggi", "s", "Kursor dari tepi naik ke tepi turun.",
-                 _persen(lambda x: _LEBAR, 3),
+                 persen(lambda x: _LEBAR, 3),
                  ((191 / 64, "Itu bagian rendahnya. Ukur bagian yang hijau."),
                   (255 / 64, "Itu satu periode penuh."), *SERIBU))),
            "Pulsanya 64/255 bagian dari periode, tepat seperti angka di analogWrite.",
@@ -37,9 +32,9 @@ DAFTAR = (
             "Tambahkan pembaca UART dan pastikan hurufnya terbaca."),
            (Isian("baud", "Baud rate di program", "", 9600.0),),
            (Ukur("bit", "Lebar satu bit", "s", "Kursor di kedua tepi satu pulsa.",
-                 _persen(lambda x: 1 / x["baud"], 2.5), (*_SETENGAH, *SERIBU)),
+                 persen(lambda x: 1 / x["baud"], 2.5), (*_SETENGAH, *SERIBU)),
             Ukur("bingkai", "Waktu satu huruf", "s", "Dari bit start ke bit start berikutnya.",
-                 _persen(lambda x: 10 / x["baud"], 2.5),
+                 persen(lambda x: 10 / x["baud"], 2.5),
                  ((0.8, "Itu hanya 8 bit datanya. Bit start dan stop ikut dihitung."),
                   (0.9, "Kurang satu bit. Bit start dan stop ikut dihitung."), *SERIBU))),
            "Satu bit = 1 ÷ baud rate, dan satu huruf memakai 10 bit: start, 8 data, dan stop.",
@@ -51,7 +46,7 @@ DAFTAR = (
            ("Pakai program dan sambungan lembar 1.", "Rekam di 1 MHz, lalu ukur lebar pulsa tingginya.",
             "Ganti ke 20 kHz, rekam lagi, lalu ukur pulsa yang sama."), (),
            (Ukur("cepat", "Lebar pulsa di 1 MHz", "s", "Kursor dari tepi naik ke tepi turun.",
-                 _persen(lambda x: _LEBAR, 3), ((191 / 64, "Itu bagian rendahnya."), *SERIBU)),
+                 persen(lambda x: _LEBAR, 3), ((191 / 64, "Itu bagian rendahnya."), *SERIBU)),
             Ukur("lambat", "Lebar pulsa di 20 kHz", "s", "Satu cuplikan setiap 50 µs.",
                  lambda x: (5e-4, 4.4e-4, 5.6e-4), ((191 / 64, "Itu bagian rendahnya."), *SERIBU))),
            "Di 20 kHz hasilnya selalu kelipatan 50 µs. Ketelitian waktunya satu cuplikan.",

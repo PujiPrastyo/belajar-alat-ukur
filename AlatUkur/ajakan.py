@@ -1,4 +1,4 @@
-"""Memilih apa yang ditawarkan di bagian atas beranda. Tidak bergantung pada Qt."""
+"""Memilih apa yang ditawarkan di panggung beranda. Tidak bergantung pada Qt."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -25,29 +25,29 @@ def salam(kini=None):
     return f"Selamat {waktu}. {HARI[kini.weekday()]}, {kini.day} {BULAN[kini.month - 1]}"
 
 
+def untuk(kunci, r):
+    """Langkah berikutnya di satu alat. r: ringkasannya, lihat Alat.ringkas."""
+    lab = r["harian"] is None                # Meja lab: proyek dan kasus, bukan pelajaran
+    if r["berikut"]:
+        urutan = f"{r['lulus'] + 1} dari {r['semua']}"
+        if lab:
+            return Ajakan(kunci, r["berikut"], f"Proyek {urutan}", "Buka proyek")
+        return Ajakan(kunci, r["berikut"], f"Pelajaran {urutan}",
+                      "Lanjutkan belajar" if r["lulus"] else "Mulai belajar")
+    if r.get("kasus"):
+        return Ajakan(kunci, f"Cari kerusakannya: {r['kasus']}", "Semua proyek selesai. Satu "
+                      "komponennya rusak, dan Anda yang menemukannya.", "Buka kasus", "kasus")
+    if lab:
+        return Ajakan(kunci, "Semua sudah selesai", "Ukur rangkaian sungguhan dengan lembar kerja.",
+                      "Buka lembar kerja", "lembar")
+    return Ajakan(kunci, "Semua pelajaran lulus", "Latihan harian menjaganya tetap diingat.",
+                  "Buka pelajaran")
+
+
 def utama(semua):
-    """semua: {kunci: ringkasan}, lihat Alat.ringkas. Alat yang terakhir dipelajari didahulukan."""
+    """semua: {kunci: ringkasan}. Alat yang terakhir dipelajari didahulukan, Meja lab terakhir."""
     calon = [(max(r["per_hari"], default=""), r["lulus"] / r["semua"], -i, k)
              for i, (k, r) in enumerate(semua.items()) if r["berikut"] and r["harian"] is not None]
-    if calon:
-        kunci = max(calon)[3]
-        r = semua[kunci]
-        return Ajakan(kunci, r["berikut"], f"{r['nama']}, pelajaran {r['lulus'] + 1} dari "
-                      f"{r['semua']}", "Lanjutkan belajar" if r["lulus"] else "Mulai belajar")
-    for kunci, r in semua.items():
-        if r["berikut"]:
-            return Ajakan(kunci, r["berikut"], f"Semua pelajaran selesai. {r['nama']}, proyek "
-                          f"{r['lulus'] + 1} dari {r['semua']}", "Buka proyek")
-    for kunci, r in semua.items():
-        if r.get("kasus"):
-            return Ajakan(kunci, f"Cari kerusakannya: {r['kasus']}", "Semua pelajaran dan proyek "
-                          "selesai. Satu komponennya rusak, dan Anda yang menemukannya.",
-                          "Buka kasus", "kasus")
-    return Ajakan("lab", "Semua sudah selesai", "Ukur rangkaian sungguhan dengan lembar kerja di "
-                  "Meja lab.", "Buka meja lab")
-
-
-def harian(semua, dulukan=""):
-    """Alat yang latihan hariannya belum dikerjakan, atau "" jika tidak ada."""
-    belum = [k for k, r in semua.items() if r["harian"] is False and r["lulus"]]
-    return dulukan if dulukan in belum else belum[0] if belum else ""
+    kunci = max(calon)[3] if calon else next(
+        (k for k, r in semua.items() if r["harian"] is None), next(iter(semua)))
+    return untuk(kunci, semua[kunci])

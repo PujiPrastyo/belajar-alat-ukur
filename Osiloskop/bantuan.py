@@ -40,3 +40,13 @@ BAGIAN = {
     "tanah": ("terminal ground", "Terhubung ke tanah, sama dengan jepit hitam probe."),
     "uji": ("terminal sinyal uji", "Gelombang kotak 2 Vpp untuk memeriksa probe."),
 }
+
+# Tulisan di materi pelajaran yang menunjuk ke bagiannya.
+ISTILAH = {
+    "VERTICAL": "volt1", "HORIZONTAL": "waktu", "TRIGGER": "level", "F1–F5": "F",
+    "sinyal uji": "uji", "menu Probe": "CH1", "VOLTS/DIV": "volt1", "TIME/DIV": "waktu",
+    "LEVEL": "level", "trigger": "level", "Single": "SINGLE", "Autoset": "Autoset",
+    "kopling DC": "CH1", "Cursor": "Cursor", "Measure": "Measure", "Average": "Acquire",
+    "Peak-Detect": "Acquire", "X-Y": "H MENU", "FFT": "MATH", "CH1−CH2": "MATH", "EXT TRIG": "ext",
+    "terminal ground": "tanah",
+}

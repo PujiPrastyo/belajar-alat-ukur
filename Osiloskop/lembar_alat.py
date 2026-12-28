@@ -1,6 +1,6 @@
 """Lembar kerja untuk satu alat asli: yang diukur, yang wajar, dan penyebab hasil yang meleset.
 
-Dipakai LCR meter dan logic analyzer. Lembar Meja lab, yang memakai papan rakit, ada di Lab/lembar.py.
+Dipakai semua alat kecuali multimeter. Lembar Meja lab, yang memakai papan rakit, ada di Lab/lembar.py.
 """
 
 from dataclasses import dataclass
@@ -59,6 +59,11 @@ def tulis(x, satu):
     if satu in ("", "%"):
         return f"{x:.3g}{satu}".replace(".", ",").replace("-", "−")
     return satuan.tulis(x, satu, 4)
+
+
+def persen(nilai, p):
+    """Ukur.harap: nilai (fungsi dari isian) dengan p persen yang masih wajar."""
+    return lambda x: (nilai(x), nilai(x) * (1 - p / 100), nilai(x) * (1 + p / 100))
 
 
 def bandingkan(lembar, isian, ukur):

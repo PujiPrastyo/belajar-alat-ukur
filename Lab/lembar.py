@@ -13,6 +13,9 @@ from rakitan import _isi
 from rangkaian import Bagian, Papan, Rakitan
 from sinyal import Gelombang
 
+# Nama gelombang di sebelah sumbernya pada skema.
+BENTUK = {"sinus": "sinus", "kotak": "kotak"}
+
 OHM_PER_VOLT = 20000                         # YX360TRF di DCV
 OHM_PROBE = 1e7                              # probe osiloskop x10
 TELITI_METER = 0.03                          # bagian dari skala penuh, menurut buku manual
@@ -71,7 +74,7 @@ class Lembar:
         if not self.bergenerator:
             return self.catu_tulis or satuan.tulis(self.catu, "V")
         bentuk, f, x, _ = self.g
-        return f"{bentuk}\n{satuan.tulis(x, 'V')}pp\n{satuan.tulis(f, 'Hz')}"
+        return f"{BENTUK[bentuk]}\n{satuan.tulis(x, 'V')}pp\n{satuan.tulis(f, 'Hz')}"
 
     def papan(self):
         return Papan(_isi(*self.isi), Gelombang(*self.g), self.catu, 0.0, 0.0)

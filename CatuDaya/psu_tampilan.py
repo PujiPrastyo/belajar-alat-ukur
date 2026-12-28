@@ -3,8 +3,8 @@
 import psu_pelajaran
 import psu_ringkasan
 from alat_psu import MejaPsu
-from psu_halaman import (BebasPsu, HalamanSetel, HarianPsu, KemajuanPsu, KenaliPsu, MisiPsu,
-                         PelajaranPsu, PraktikPsu, UjianPsu)
+from psu_halaman import (BebasPsu, HalamanSetel, HarianPsu, KasusCatuDaya, KemajuanPsu, KenaliPsu,
+                         LembarPsu, MisiPsu, PelajaranPsu, PraktikPsu, UjianPsu)
 from tampilan import Aplikasi as AplikasiOsiloskop
 
 
@@ -14,7 +14,9 @@ class Aplikasi(AplikasiOsiloskop):
                      ("kemajuan", "Kemajuan", KemajuanPsu)]),
         ("Latihan", [("setel", "Setel", HalamanSetel), ("praktik", "Praktik", PraktikPsu),
                      ("kenali", "Kenali", KenaliPsu), ("ujian", "Ujian", UjianPsu)]),
-        ("Alat", [("bebas", "Coba bebas", BebasPsu), ("misi", "Misi alat asli", MisiPsu)]),
+        ("Rangkaian", [("kasus", "Kasus", KasusCatuDaya)]),
+        ("Alat", [("bebas", "Coba bebas", BebasPsu)]),
+        ("Alat asli", [("misi", "Misi", MisiPsu), ("lembar", "Lembar", LembarPsu)]),
     ]
     JUDUL, PDF = "Belajar Catu Daya GPP-4323", "Ringkasan GPP-4323.pdf"
     PELAJARAN = psu_pelajaran.DAFTAR

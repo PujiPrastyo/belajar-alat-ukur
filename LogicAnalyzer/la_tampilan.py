@@ -15,7 +15,8 @@ class Aplikasi(AplikasiOsiloskop):
                      ("kemajuan", "Kemajuan", KemajuanLa)]),
         ("Latihan", [("baca", "Baca", HalamanBaca), ("praktik", "Praktik", PraktikLa),
                      ("kenali", "Kenali", KenaliLa), ("ujian", "Ujian", UjianLa)]),
-        ("Alat", [("kasus", "Kasus", KasusLogika), ("bebas", "Coba bebas", BebasLa)]),
+        ("Rangkaian", [("kasus", "Kasus", KasusLogika)]),
+        ("Alat", [("bebas", "Coba bebas", BebasLa)]),
         ("Alat asli", [("misi", "Misi", MisiLa), ("rekaman", "Rekaman", RekamanLa),
                        ("lembar", "Lembar", LembarLa)]),
     ]

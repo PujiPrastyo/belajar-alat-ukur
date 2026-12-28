@@ -2,8 +2,6 @@
 
 import json
 import math
-import os
-import sys
 from datetime import date, datetime
 from pathlib import Path
 
@@ -17,18 +15,22 @@ from PyQt5.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QFileDialog,
 import cadangan
 import pencari
 import potret
-import versi
+import terjemah
 from beranda import Beranda
 from hasil import kecil
 from kotak_cari import KotakCari
 from pemuat import Pemuat
 from pencatat import Pencatat
-from setelan import SAKLAR, Setelan
+from setelan import SAKLAR, UKURAN, Setelan
+from tempat import FOLDER, folder_data, folder_kode
 
 LEBAR_REL = 50
+MUAT_ULANG = 1000                        # kode keluar: main.py membuka jendelanya lagi
 CADANGAN_ULANG = "Sebelum diatur ulang *.zip"      # dibuat atur_ulang()
+TINGGI_RAPAT, TOMBOL_RAPAT = 600, (35, 4)          # jendela pendek: ukuran tombol rel, dan jaraknya
 LAMA_TUNJUK = 6000                       # milidetik, bagian alat hasil pencarian ditunjuk
 PUNYA_ARUS = ("osiloskop", "lab")         # alat yang punya papan rakit
+BAWAAN_MATI = ("terbuka",)                # saklar yang belum menyala jika belum pernah disetel
 DAFTAR_ALAT = (("multimeter", "Multimeter analog", "YX360TRF"),
                ("digital", "Multimeter digital", "CD800a"),
                ("lcr", "LCR meter", "DE-5000"),
@@ -45,39 +47,8 @@ QToolButton:checked { background: #0b5cad; }
 #kabar { background: #1d2529; color: white; border-radius: 9px; padding: 10px 16px;
          font-family: "Segoe UI"; font-size: 14px; }
 """
-# Urutannya sama dengan DAFTAR_ALAT: folder data dan kodenya, lalu namanya di dalam .exe.
-FOLDER = ("Multimeter", "MultimeterDigital", "LcrMeter", "Osiloskop", "LogicAnalyzer", "Pembangkit",
-          "CatuDaya", "Lab")
-_FOLDER_KODE = ("multimeter", "digital", "lcr", "osiloskop", "logika", "pembangkit", "catudaya", "lab")
-
 # Meja lab memakai alat-alat lain. Yang disebut lebih dulu didahulukan.
 FOLDER_LAB = ("lab", "pembangkit", "catudaya", "lcr", "logika", "osiloskop")
-
-
-def folder_kode():
-    """{kunci: folder kodenya}, dari sumbernya atau dalam .exe."""
-    if getattr(sys, "frozen", False):
-        return {n: Path(sys._MEIPASS) / n for n in _FOLDER_KODE}
-    dasar = Path(__file__).resolve().parent.parent
-    return {n: dasar / f for n, f in zip(_FOLDER_KODE, FOLDER)}
-
-
-def folder_data():
-    """Folder yang berisi folder semua alat. Kemajuannya di subfolder masing-masing jika ada.
-
-    Yang dipasang dengan installer menyimpannya di folder pengguna, supaya tidak ikut hilang saat
-    aplikasinya diperbarui atau dihapus. Yang lain menyimpannya di sebelah .exe.
-    """
-    if getattr(sys, "frozen", False):
-        program = Path(sys.executable).parent
-        dasar = os.environ.get("LOCALAPPDATA")
-        if not dasar or not (program / versi.PENANDA).is_file():
-            return program
-        data = Path(dasar) / versi.FOLDER_DATA
-        for nama in FOLDER:
-            (data / nama).mkdir(parents=True, exist_ok=True)
-        return data
-    return Path(__file__).resolve().parent.parent
 
 
 class Alat:
@@ -102,7 +73,10 @@ class Alat:
         """Kemajuan alat ini untuk beranda."""
         k, daftar = self.kemajuan, self.pelajaran
         belum = [p for p in daftar if not k.lulus(p.kunci)]
+        terbuka = k.setelan("terbuka", False)
         return {"lulus": len(daftar) - len(belum), "semua": len(daftar), "apa": "pelajaran lulus",
+                # Satu untuk setiap garis di busur skala: (judul, lulus, bisa dibuka).
+                "isi": [(p.judul, p not in belum, terbuka or p not in belum[1:]) for p in daftar],
                 "berikut": belum[0].judul if belum else "", "harian": k.harian_sudah(),
                 "runtun": k.runtun(), "ulang": len(k.jatuh_tempo()), "per_hari": k.per_hari()}
 
@@ -144,7 +118,7 @@ class Alat:
     def ubah_setelan(self, kunci, nilai):
         """Berkasnya hanya ditulis jika pilihannya memang berubah."""
         k = self.kemajuan
-        if k.setelan(kunci, True) != nilai:
+        if k.setelan(kunci, kunci not in BAWAAN_MATI) != nilai:
             k.ubah_setelan(kunci, nilai)
 
     def tutup(self):
@@ -165,18 +139,22 @@ class Alat:
         modul = ambil(f"{self.awalan}pelajaran") if self.awalan else ambil("bantuan")
         return [(k, nama, isi) for k, (nama, isi) in modul.BAGIAN.items()]
 
-    def _kasus(self):
-        """Kasus yang bisa dibuka satu per satu: LCR meter dan logic analyzer."""
-        nama = f"{self.awalan}kasus"
-        ada = self.awalan and nama in self.pemuat.nama
-        return self.pemuat.ambil(nama).DAFTAR if ada else ()
+    # Modul yang namanya tidak diawali awalan alatnya. CD800a memakai kasus multimeter analog.
+    MODUL = {("multimeter", "lembar"): "mm_lembar", ("osiloskop", "lembar"): "osi_lembar",
+             ("digital", "kasus"): "kasus"}
+
+    def _daftar(self, apa):
+        """Semua kasus atau lembar kerja alat ini."""
+        nama = self.MODUL.get((self.pemuat.awalan, apa), f"{self.awalan}{apa}")
+        return self.pemuat.ambil(nama).DAFTAR if nama in self.pemuat.nama else ()
 
     def materi(self):
         """[(jenis, kunci, judul, isi, nomor)] untuk pencarian."""
         hasil = [("pelajaran", p.kunci, p.judul, p.materi, i)
                  for i, p in enumerate(self.pelajaran, 1)]
         hasil += [("tugas", t.kunci, t.judul, t.uraian, 0) for t in self._bahan()[1] or ()]
-        hasil += [("kasus", k.kunci, k.judul, k.cerita, 0) for k in self._kasus()]
+        hasil += [("kasus", k.kunci, k.judul, k.cerita, 0) for k in self._daftar("kasus")]
+        hasil += [("lembar", x.kunci, x.judul, x.tujuan, 0) for x in self._daftar("lembar")]
         return hasil + [("bagian", k, nama[0].upper() + nama[1:], isi, 0)
                         for k, nama, isi in self._bagian()]
 
@@ -192,7 +170,10 @@ class Alat:
             w.halaman["praktik"].buka(kunci)
         elif jenis == "kasus":
             w.pilih("kasus")
-            w.halaman["kasus"].mulai(next(k for k in self._kasus() if k.kunci == kunci))
+            w.halaman["kasus"].mulai(next(k for k in self._daftar("kasus") if k.kunci == kunci))
+        elif jenis == "lembar":
+            w.pilih("lembar")
+            w.halaman["lembar"].buka(next(x for x in self._daftar("lembar") if x.kunci == kunci))
         else:                                # ditunjuk beberapa saat di halaman Coba bebas
             w.pilih("bebas")
             w.alat.tunjuk = kunci
@@ -278,6 +259,7 @@ class AlatLab(Alat):
         kasus = self.pemuat.ambil("kasus_lab").DAFTAR
         sisa = [x for x in kasus if not k.jumlah_latihan(x.kunci)[0]]
         return {"lulus": len(self.pelajaran) - len(belum), "semua": len(self.pelajaran),
+                "isi": [(p.judul, p not in belum, True) for p in self.pelajaran],
                 "kasus": kecil(sisa[0].judul) if sisa else "",       # yang belum ditemukan
                 "kasus_selesai": (len(kasus) - len(sisa), len(kasus)),
                 "apa": "proyek selesai", "berikut": belum[0].judul if belum else "",
@@ -302,9 +284,12 @@ class Jendela(QWidget):
             return (data / folder if (data / folder).is_dir() else data) / nama
 
         self.alat = {
-            "multimeter": AlatMultimeter("multimeter", kode["multimeter"],
+            # Modul yang tidak ada di folder pertamanya dipinjam dari folder berikutnya. Kedua
+            # multimeter meminjam halaman lembar kerjanya dari osiloskop.
+            "multimeter": AlatMultimeter("multimeter", (kode["multimeter"], kode["osiloskop"]),
                                          berkas("Multimeter", "kemajuan.json"), "belajar"),
-            "digital": AlatDigital("digital", (kode["digital"], kode["multimeter"]),
+            "digital": AlatDigital("digital", (kode["digital"], kode["multimeter"],
+                                               kode["osiloskop"]),
                                    berkas("MultimeterDigital", "digital.json"), "belajar", "cd_"),
             # LCR meter, logic analyzer, pembangkit, dan catu daya memakai ulang kode osiloskop.
             "lcr": Alat("lcr", (kode["lcr"], kode["osiloskop"]),
@@ -323,20 +308,23 @@ class Jendela(QWidget):
         self.beranda = Beranda([(k, nama, jenis, self.alat[k].ringkas)
                                 for k, nama, jenis in DAFTAR_ALAT])
         self.beranda.buka.connect(self._dari_beranda)
+        self.beranda.pelajaran.connect(self._pelajaran_beranda)
         self.beranda.tawaran.folder.connect(self._pilih_folder_lama)
         self.beranda.tawaran.cadangan.connect(self._pilih_cadangan_lama)
         self.beranda.tawaran.baru.connect(self._tutup_tawaran)
-        self._potret = []                    # kartu yang gambarnya belum ada
+        self._potret = []                    # alat yang gambarnya belum ada
         for kunci, _, _ in DAFTAR_ALAT:
             citra = potret.siap(kunci)
             if citra is None:
                 self._potret.append(kunci)
             else:
-                self.beranda.kartu[kunci].gambar.atur(citra)
+                self.beranda.atur_gambar(kunci, citra)
         self.setelan = Setelan([(k, nama, self.alat[k].ikon(48)) for k, nama, _ in DAFTAR_ALAT])
         self.setelan.hasil.ulang.connect(self._pilih_ulang)
         self.setelan.tema.connect(self.pilih_tema)
         self.setelan.saklar.connect(self.atur_saklar)
+        self.setelan.bahasa.connect(self.pilih_bahasa)
+        self.setelan.ukuran.connect(self.atur_ukuran)
         self.setelan.simpan_cadangan.connect(self._pilih_simpan)
         self.setelan.pulihkan_cadangan.connect(self._pilih_pulihkan)
         self.setelan.simpan_catatan.connect(self._pilih_catatan)
@@ -349,9 +337,11 @@ class Jendela(QWidget):
         rel.setAttribute(Qt.WA_StyledBackground)
         rel.setStyleSheet(GAYA)
         rel.setFixedWidth(LEBAR_REL)
+        rel.setMinimumHeight(12 * TOMBOL_RAPAT[0] + 11 * TOMBOL_RAPAT[1] + 12)
         isi = QVBoxLayout(rel)
         isi.setContentsMargins(5, 12, 5, 12)
         isi.setSpacing(8)
+        self._isi_rel, self._rapat = isi, False
         self.grup, self.tombol = QButtonGroup(self), {}
         for kunci, nama, ikon in (("beranda", "Beranda", _ikon_rumah()),
                                   *((k, n, self.alat[k].ikon(64)) for k, n, _ in DAFTAR_ALAT),
@@ -393,7 +383,6 @@ class Jendela(QWidget):
         self.cari = KotakCari(self, self._daftar_materi, {k: n for k, n, _ in DAFTAR_ALAT},
                               {k: a.ikon(60) for k, a in self.alat.items()})
         self.cari.dipilih.connect(self.buka_temuan)
-        self.beranda.cari.connect(self.cari.buka)
         for pintas in ("Ctrl+K", "Ctrl+F"):
             QShortcut(QKeySequence(pintas), self, self.cari.buka)
         self.tema = self.alat["osiloskop"].pemuat.ambil("tema")
@@ -406,7 +395,21 @@ class Jendela(QWidget):
         ikut = self._setelan("ikut_windows", False)
         self.atur_tema(windows_gelap() if ikut else self._setelan("gelap", False), simpan=False)
         self.ikut_windows = ikut
+        self.bahasa = terjemah.aktif
+        self.atur_ukuran(self._setelan("ukuran", "biasa"), simpan=False)
         self.pilih("beranda")
+
+    def resizeEvent(self, kejadian):
+        """Di jendela yang pendek, tombol di rel kiri dirapatkan supaya semuanya tetap terlihat."""
+        super().resizeEvent(kejadian)
+        rapat = self.height() < TINGGI_RAPAT
+        if rapat != self._rapat:
+            self._rapat = rapat
+            ukuran, jarak = TOMBOL_RAPAT if rapat else (40, 8)
+            for t in (*self.tombol.values(), self.tombol_cari, self.tombol_tema):
+                t.setFixedSize(40, ukuran)
+            self._isi_rel.setSpacing(jarak)
+            self._isi_rel.setContentsMargins(5, 6 if rapat else 12, 5, 6 if rapat else 12)
 
     def showEvent(self, kejadian):
         super().showEvent(kejadian)
@@ -414,27 +417,51 @@ class Jendela(QWidget):
         QTimer.singleShot(0, self._pasang_potret)
 
     def _pasang_potret(self):
-        """Gambar alat di kartu beranda, satu per satu supaya jendelanya langsung tampil."""
+        """Gambar alat di beranda, satu per satu supaya jendelanya langsung tampil."""
         if self._potret and self.isVisible():
             kunci = self._potret.pop(0)
             citra = potret.ambil(kunci, self.alat[kunci].pemuat.ambil)
-            self.beranda.kartu[kunci].gambar.atur(citra)
+            self.beranda.atur_gambar(kunci, citra)
             QTimer.singleShot(0, self._pasang_potret)
+
+    # --- Bahasa ----------------------------------------------------------
+
+    def pilih_bahasa(self, bahasa):
+        """Teksnya diganti saat kodenya dimuat, jadi main.py memuat semuanya dari awal."""
+        if bahasa != self.bahasa:
+            self.bahasa = bahasa
+            self._simpan_setelan()
+            QApplication.exit(MUAT_ULANG)
+
+    # --- Ukuran tulisan --------------------------------------------------
+
+    def atur_ukuran(self, ukuran, simpan=True):
+        """Berlaku untuk panel semua alat, juga yang baru dibuka nanti."""
+        kali = {k: x for k, _, x in UKURAN}
+        self.ukuran = ukuran if ukuran in kali else "biasa"
+        for a in self.alat.values():
+            a.pemuat.ambil("tema").skala = kali[self.ukuran]
+            if a.jendela is not None:
+                a.jendela.atur_ukuran()
+        self.setelan.atur_pilihan(self.bahasa, self.ukuran)
+        if simpan:
+            self._simpan_setelan()
 
     # --- Tema ------------------------------------------------------------
 
     def _setelan(self, kunci, bawaan):
-        """Pilihan tampilan yang tersimpan: nyala atau tidak."""
+        """Pilihan tampilan yang tersimpan, atau bawaannya jika jenisnya lain."""
         try:
             isi = json.loads((self.data / "tampilan.json").read_text("utf-8"))[kunci]
         except (OSError, ValueError, KeyError, TypeError):
             return bawaan
-        return isi if isinstance(isi, bool) else bawaan
+        return isi if isinstance(isi, type(bawaan)) else bawaan
 
     def _simpan_setelan(self):
         isi = {"gelap": self.gelap, "ikut_windows": self.ikut_windows,
                "peralihan": self.peralihan.aktif, "gelombang": self.gelombang,
-               "tawarkan_lama": self.tawarkan_lama}
+               "tawarkan_lama": self.tawarkan_lama, "bahasa": self.bahasa,
+               "ukuran": self.ukuran}
         try:
             (self.data / "tampilan.json").write_text(json.dumps(isi), "utf-8")
         except OSError:
@@ -452,7 +479,7 @@ class Jendela(QWidget):
         if kunci in ("peralihan", "gelombang"):
             return self.peralihan.aktif if kunci == "peralihan" else self.gelombang
         alat = PUNYA_ARUS if kunci == "arus" else self.alat
-        return all(self.alat[k].kemajuan.setelan(kunci, True) for k in alat)
+        return all(self.alat[k].kemajuan.setelan(kunci, kunci not in BAWAAN_MATI) for k in alat)
 
     def atur_saklar(self, kunci, nyala):
         """Suara dan gerak arus berlaku untuk semua alat, juga yang belum dibuka."""
@@ -467,6 +494,9 @@ class Jendela(QWidget):
             a.ubah_setelan(kunci, nyala)
             if a.jendela is not None and kunci == "suara":
                 a.jendela.atur_suara(nyala)
+            elif a.jendela is not None and kunci == "terbuka":
+                if a.jendela.kunci in ("belajar", "pelajaran"):
+                    a.jendela.sekarang.masuk()          # daftarnya sedang terbuka di belakang
             elif a.jendela is not None:
                 a.jendela.alat.arus_terlihat = nyala
                 a.jendela.alat.segarkan()
@@ -484,8 +514,11 @@ class Jendela(QWidget):
         self.gelap, self.tema.aktif, self.ikut_windows = gelap, gelap, False
         for a in self.alat.values():         # yang belum dibuka langsung memakai tema ini
             a.pemuat.ambil("tema").awal = gelap
-        self.beranda.atur_gaya(self.tema.gaya, gelap)
-        self.setelan.atur_gaya(self.tema.gaya, gelap)
+        def gaya(teks):                      # ukuran tulisannya tetap, hanya panel alat yang ikut
+            return self.tema.gaya(teks, 1.0)
+
+        self.beranda.atur_gaya(gaya, gelap)
+        self.setelan.atur_gaya(gaya, gelap)
         self.cari.atur_gaya(gelap)
         self.tombol_tema.setIcon(QIcon(_ikon_matahari() if gelap else _ikon_bulan()))
         for a in self.alat.values():
@@ -561,6 +594,11 @@ class Jendela(QWidget):
         else:
             self.alat[kunci].lanjutkan()
 
+    def _pelajaran_beranda(self, kunci, nomor):
+        """Garis skala di beranda yang diklik."""
+        a = self.alat[kunci]
+        self.pilih(kunci)
+        a.buka_materi("proyek" if kunci == "lab" else "pelajaran", a.pelajaran[nomor].kunci)
 
     # --- Cadangan dan catatan masalah ------------------------------------
 

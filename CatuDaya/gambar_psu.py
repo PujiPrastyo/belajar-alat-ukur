@@ -12,6 +12,7 @@ from PyQt5.QtGui import (QColor, QFont, QPainter, QPainterPath, QPen, QPixmap, Q
 
 import gambar_psu_lanjut as gl
 from kuas import bayangan, bulat, gradasi, lingkaran, teks, tekstur, tulis
+import psu
 from psu import MEDAN, OPP
 
 LEBAR, TINGGI = 930, 690
@@ -478,10 +479,12 @@ def benda(p, b, sinar=0.0):
     tekstur(p, jalur, 0.5)
     for warna, (x, y) in KAKI.items():
         _terminal(p, x, y, "#c8232b" if warna == "merah" else "#1b1f27")
-    nama = type(b).__name__
+    asli = getattr(b, "asli", b)             # benda di dalam psu_kasus.Rusak
     c = QPointF(BENDA.center().x(), BENDA.y() + 62)
-    {"Resistor": _g_resistor, "Led": _g_led, "Lampu": _g_lampu, "Papan5V": _g_papan,
-     "Korslet": _g_korslet, "BebanPapan": _g_rakit}.get(nama, _g_aki)(p, c, b)
+    # Dicari dari kelasnya, bukan dari namanya, karena teks di dalam kode bisa diterjemahkan.
+    {psu.Resistor: _g_resistor, psu.Led: _g_led, psu.Lampu: _g_lampu, psu.Papan5V: _g_papan,
+     psu.Korslet: _g_korslet, psu.Aki: _g_aki, psu.AkiLemah: _g_aki}.get(type(asli), _g_rakit)(
+         p, c, asli)
     teks(p, c.x(), BENDA.bottom() - 15, b.nama + (" (rusak)" if b.rusak else ""), 13,
          "#ffb3a8" if b.rusak else "white", tebal=True)
     if sinar:

@@ -18,7 +18,8 @@ _LAJU = (("Sinyal", "Laju yang cukup"), [
     ("I²C 100 kHz", "1 – 4 MHz"), ("I²C 400 kHz", "4 – 8 MHz"), ("SPI 1 – 4 MHz", "12 – 24 MHz")])
 _PROTOKOL = (("Protokol", "Yang perlu disetel"), [
     ("UART", "RX, baud rate, 8 bit, tanpa paritas"), ("I²C", "SCL dan SDA"),
-    ("SPI", "CLK, MOSI, MISO, CS#, CPOL, CPHA")])
+    ("SPI", "CLK, MOSI, MISO, CS#, CPOL, CPHA"), ("1-Wire", "OWR = jalur DQ"),
+    ("PWM", "jalur pulsanya")])
 _TANDA = (("Tanda", "Artinya"), [
     ("S, Sr, P (I²C)", "Start, Start ulang, Stop"), ("A / N", "ACK dijawab / NACK tidak dijawab"),
     ("S, T (UART)", "bit start, bit stop"), ("Frame error", "baud rate atau GND keliru")])

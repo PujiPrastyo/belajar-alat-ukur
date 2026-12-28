@@ -11,8 +11,9 @@ from PyQt5.QtCore import QEasingCurve, QPointF, Qt, QTimer
 from PyQt5.QtGui import QPainter
 
 import gambar_cd as gc
-from alat import WARNA, Alat
+from alat import Alat
 from cd800a import FUNGSI, POSISI, R_MA, Bacaan, Cd800a
+from papan_ketik import Bagian
 
 LAMA_TAHAN = 900              # milidetik: RANGE ditahan untuk kembali ke otomatis
 SATU_BACAAN = 330             # layarnya diperbarui sekitar tiga kali per detik
@@ -168,6 +169,15 @@ class MejaCd(Alat):
             return self.benda.nyala((a, b, R_MA))
         return self.benda.nyala()
 
+    def _panjang_probe(self, warna):
+        return gc.panjang_probe(warna, self._pose[warna][0])
+
+    def _gambar_probe(self, p, warna):
+        gc.probe(p, warna, *self._pose[warna])
+
+    def _gambar_kabel(self, p, warna):
+        gc.kabel(p, warna, self._pose[warna])
+
     def _arahkan(self, _):
         """Tidak ada jarumnya."""
 
@@ -208,6 +218,11 @@ class MejaCd(Alat):
         if jauh > gc.R_KENOP and not -40 < sudut < 125:
             return None
         return min(POSISI, key=lambda n: abs((sudut - gc.SUDUT[n] + 180) % 360 - 180))
+
+    def bagian_ketik(self):
+        nama = {"REL": "ΔREL", "HZ": "Hz / %"}
+        return [Bagian(nama.get(n, n), gc.BAGIAN[n][1]) for n in gc.TOMBOL] + [
+            Bagian("Sakelar pemilih", gc.BAGIAN["sakelar"][1], True, gc.KENOP + QPointF(0, -40))]
 
     def bagian_di(self, titik):
         nama = self._tombol_di(titik) or self._probe_di(titik)

@@ -2,21 +2,32 @@
 
 from PyQt5.QtCore import QSize, Qt, pyqtSignal
 from PyQt5.QtGui import QIcon
-from PyQt5.QtWidgets import (QAbstractItemView, QButtonGroup, QCheckBox, QFrame, QGridLayout,
-                             QHBoxLayout, QHeaderView, QProgressBar, QPushButton, QTableWidget,
-                             QTableWidgetItem, QVBoxLayout, QWidget)
+from PyQt5.QtWidgets import (QAbstractItemView, QBoxLayout, QButtonGroup, QCheckBox, QFrame,
+                             QGridLayout, QHBoxLayout, QHeaderView, QProgressBar, QPushButton,
+                             QScrollArea, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 import hasil
 from gaya import GAYA, label, lembar
+from terjemah import BAHASA
 from versi import VERSI
 
 KOLOM = ("Alat", "Pelajaran", "Tugas", "Soal benar", "Ujian", "Terakhir belajar")
 TEMA = (("terang", "Terang"), ("gelap", "Gelap"), ("windows", "Ikuti Windows"))
+UKURAN = (("biasa", "Biasa", 1.0), ("besar", "Besar", 1.15), ("terbesar", "Terbesar", 1.3))
 SAKLAR = (("peralihan", "Peralihan halus", "Tampilan memudar sebentar saat berpindah halaman."),
-          ("gelombang", "Gelombang bergerak di beranda",
-           "Diam sendiri saat jendelanya tidak dipakai."),
+          ("gelombang", "Jarum berayun di beranda",
+           "Jarumnya naik ke pelajaran berikutnya setiap kali Beranda dibuka."),
           ("arus", "Gerak arus di papan rakit", "Titik kecil yang mengalir di sepanjang kabel."),
-          ("suara", "Suara tombol dan kenop", "Berlaku untuk semua alat."))
+          ("suara", "Suara tombol dan kenop", "Berlaku untuk semua alat."),
+          ("terbuka", "Buka semua pelajaran", "Pelajaran boleh dikerjakan tanpa berurutan."))
+GULIR = """
+QScrollArea, #dalam { background: transparent; }
+QScrollBar:vertical { background: transparent; width: 9px; }
+QScrollBar::handle:vertical { background: rgba(128, 145, 156, 150); border-radius: 4px;
+                              min-height: 40px; }
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }
+"""
 TINGGI_TABEL = 200                        # semua baris alat, supaya halamannya tetap muat
 
 
@@ -160,6 +171,8 @@ class KartuHasil(QFrame):
 class Setelan(QWidget):
     tema = pyqtSignal(str)               # "terang", "gelap", atau "windows"
     saklar = pyqtSignal(str, bool)       # kunci di SAKLAR, lalu nyala atau tidak
+    bahasa = pyqtSignal(str)             # kunci di terjemah.BAHASA
+    ukuran = pyqtSignal(str)             # kunci di UKURAN
     simpan_cadangan, pulihkan_cadangan = pyqtSignal(), pyqtSignal()
     buka_folder, simpan_catatan = pyqtSignal(), pyqtSignal()
 
@@ -168,7 +181,17 @@ class Setelan(QWidget):
         super().__init__(objectName="halaman")
         self.setAttribute(Qt.WA_StyledBackground)
         self._gaya = GAYA
-        luar = QVBoxLayout(self)
+        # Di jendela yang pendek isinya digulir. Selain itu tepat memenuhi halamannya.
+        semua = QVBoxLayout(self)
+        semua.setContentsMargins(0, 0, 0, 0)
+        gulir = QScrollArea(widgetResizable=True, frameShape=QFrame.NoFrame)
+        gulir.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        gulir.setStyleSheet(GULIR)
+        dalam = QWidget(objectName="dalam")
+        gulir.setWidget(dalam)
+        gulir.setMinimumWidth(760)
+        semua.addWidget(gulir)
+        luar = QVBoxLayout(dalam)
         luar.setContentsMargins(36, 20, 36, 24)
         luar.setSpacing(12)
         kepala = QHBoxLayout()
@@ -177,11 +200,11 @@ class Setelan(QWidget):
         nomor.setWordWrap(False)
         kepala.addWidget(nomor, 0, Qt.AlignBottom)
         luar.addLayout(kepala)
-        baris = QHBoxLayout()
+        self._baris = baris = QHBoxLayout()
         baris.setSpacing(18)
         self.hasil = KartuHasil(alat)
         baris.addWidget(self.hasil, 1)
-        kanan = QVBoxLayout()
+        self._kanan = kanan = QVBoxLayout()
         kanan.setSpacing(18)
         for w in (self._buat_tampilan(), self._buat_data()):
             w.setFixedWidth(372)
@@ -190,19 +213,20 @@ class Setelan(QWidget):
         baris.addLayout(kanan)
         luar.addLayout(baris, 1)
 
+    def resizeEvent(self, kejadian):
+        """Di jendela yang sempit, kedua kartu kanan pindah ke atas hasil belajarnya."""
+        super().resizeEvent(kejadian)
+        sempit = self.width() < 1200
+        self._baris.setDirection(QBoxLayout.BottomToTop if sempit else QBoxLayout.LeftToRight)
+        self._kanan.setDirection(QBoxLayout.LeftToRight if sempit else QBoxLayout.TopToBottom)
+
     def _buat_tampilan(self):
         kartu, isi = _kartu("Tampilan dan suara")
-        isi.addWidget(label("Tema", "redup"))
-        baris = QHBoxLayout()
-        baris.setSpacing(6)
-        self.grup, self.tombol_tema = QButtonGroup(self), {}
-        for kunci, nama in TEMA:
-            t = _tombol(nama, lambda kunci=kunci: self.tema.emit(kunci), "pilihan")
-            t.setCheckable(True)
-            self.grup.addButton(t)
-            self.tombol_tema[kunci] = t
-            baris.addWidget(t, 1)
-        isi.addLayout(baris)
+        # Judul bahasanya selalu dalam dua bahasa, supaya bisa ditemukan dari bahasa mana pun.
+        self.tombol_bahasa = self._pilihan(isi, "Bahasa / Language", BAHASA, self.bahasa)
+        self.tombol_tema = self._pilihan(isi, "Tema", TEMA, self.tema)
+        self.tombol_ukuran = self._pilihan(isi, "Ukuran tulisan panel",
+                                           [x[:2] for x in UKURAN], self.ukuran)
         isi.addSpacing(4)
         self.kotak = {}
         for kunci, nama, arti in SAKLAR:
@@ -213,25 +237,38 @@ class Setelan(QWidget):
             isi.addWidget(k)
         return kartu
 
+    def _pilihan(self, isi, judul, daftar, sinyal):
+        """Judul dan deret tombol yang hanya satu bisa dipilih: {kunci: tombol}."""
+        isi.addWidget(label(judul, "redup"))
+        baris, grup, hasil = QHBoxLayout(), QButtonGroup(self), {}
+        baris.setSpacing(6)
+        isi.addLayout(baris)
+        for kunci, nama in daftar:
+            t = _tombol(nama, lambda kunci=kunci: sinyal.emit(kunci), "pilihan")
+            t.setCheckable(True)
+            grup.addButton(t)
+            hasil[kunci] = t
+            baris.addWidget(t, 1)
+        return hasil
+
+    def atur_pilihan(self, bahasa, ukuran):
+        self.tombol_bahasa[bahasa].setChecked(True)
+        self.tombol_ukuran[ukuran].setChecked(True)
+
     def _buat_data(self):
         kartu, isi = _kartu("Cadangan dan data")
-        isi.addWidget(label("Kemajuan semua alat dalam satu berkas, misalnya untuk pindah "
-                            "komputer.", "redup"))
-        self.masalah = label(nama="redup")
+        isi.addWidget(label("Kemajuan semua alat, dalam satu berkas.", "redup"))
         self.tombol = {}
         for daftar in ((("Simpan", self.simpan_cadangan), ("Pulihkan", self.pulihkan_cadangan)),
-                       (("Buka folder data", self.buka_folder),), None,
-                       (("Simpan catatan masalah", self.simpan_catatan),)):
-            if daftar is None:
-                isi.addSpacing(6)
-                isi.addWidget(self.masalah)
-                continue
+                       (("Buka folder data", self.buka_folder),
+                        ("Catatan masalah", self.simpan_catatan))):
             baris = QHBoxLayout()
             baris.setSpacing(8)
             for nama, sinyal in daftar:
                 self.tombol[nama] = t = _tombol(nama, sinyal.emit)
                 baris.addWidget(t, 1)
             isi.addLayout(baris)
+        isi.addStretch()                     # jika kartunya setinggi kartu di sebelahnya
         return kartu
 
     def atur_gaya(self, ubah, gelap):
@@ -252,8 +289,10 @@ class Setelan(QWidget):
         """masalah: (jumlah galat tercatat, waktu yang terakhir)"""
         self.hasil.isi(semua)
         jumlah, terakhir = masalah
-        self.masalah.setText(f"{jumlah} masalah tercatat, terakhir {terakhir}." if jumlah else
-                             "Tidak ada masalah yang tercatat.")
+        t = self.tombol["Catatan masalah"]
+        t.setText(f"Catatan masalah ({jumlah})" if jumlah else "Catatan masalah")
+        t.setToolTip(f"{jumlah} masalah tercatat, terakhir {terakhir}." if jumlah else
+                     "Tidak ada masalah yang tercatat.")
 
     def isi_tampilan(self, tema, saklar):
         """tema: kunci di TEMA. saklar: {kunci: nyala}"""

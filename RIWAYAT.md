@@ -1,5 +1,47 @@
 # Riwayat perubahan
 
+## 1.2.0 (29 Desember 2026)
+
+Bahasa Inggris, Beranda baru, dan pelajaran yang menunjuk langsung ke alatnya.
+
+Yang baru:
+
+- Pilihan bahasa Inggris di Setelan, untuk semua pelajaran, soal, kasus, dan PDF. Kemajuan belajar tetap
+  sama saat bahasanya diganti.
+- Nama tombol dan kenop di pelajaran bisa diklik untuk melihat letaknya di alat.
+- Sakelar "Buka semua pelajaran" di Setelan, untuk belajar tanpa berurutan.
+- Tiga ukuran tulisan panel: biasa, besar, dan terbesar.
+- Enam kasus kerusakan untuk catu daya GPP-4323.
+- Tujuh belas lembar kerja untuk kedua multimeter, osiloskop, pembangkit fungsi, dan catu daya asli.
+- Logic analyzer membaca 1-Wire dan PWM, dengan satu pelajaran dan dua tugas baru.
+- Empat ukuran osiloskop yang ada di manualnya: ROVShoot, FOVShoot, RPREShoot, dan FPREShoot.
+- Semua alat bisa dipakai dengan papan ketik: Tab memilih alatnya, panah berpindah, Enter menekan, serta
+  + dan − memutar.
+- Beranda menunjukkan berapa soal ulangan yang menunggu di setiap alat.
+- Halaman Kenali menunjukkan letak bagian yang belum Anda tahu, dan menghitung yang sudah benar.
+
+Yang berubah:
+
+- Beranda dirancang ulang. Satu alat tampil besar di bawah busur skala, dan jarumnya menunjuk pelajaran
+  berikutnya. Alat lain berjajar di bawahnya, dan garis skalanya bisa diklik untuk membuka pelajaran.
+- Sanwa CD800a dan DER EE DE-5000 digambar ulang mengikuti foto alat aslinya.
+- Halaman setiap alat dikelompokkan dengan cara yang sama: Belajar, Latihan, Rangkaian, Alat, dan Alat
+  asli.
+
+Yang diperbaiki:
+
+- Tulisan pada rangkaian multimeter yang sulit dibaca di tema gelap.
+- Jendelanya muat di layar 1366×768 dengan skala Windows 125%.
+- Pencarian sekarang juga menemukan kasus multimeter dan osiloskop, serta semua lembar kerja.
+- Kalimat yang janggal, misalnya "0 benar dari 0" sebelum ada yang dikerjakan.
+
+Yang sudah diketahui:
+
+- Terjemahan Inggrisnya belum dibaca penutur asli.
+- Pembaca 1-Wire dan berkas .sr belum dicoba dengan rekaman dari alat sungguhan.
+- Papan rakit di Meja lab dan kabel logic analyzer masih butuh mouse.
+- Installernya belum bertanda tangan digital, jadi Windows bisa menampilkan peringatan.
+
 ## 1.1.0 (29 Desember 2026)
 
 Tiga alat baru, latihan mencari kerusakan, dan pencarian materi.

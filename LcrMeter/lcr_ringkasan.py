@@ -37,6 +37,7 @@ def gambar_alat(p, kabel=True):
     """Alatnya sedang mengukur kapasitor 100 nF. kabel: beserta jepitan dan kapasitornya."""
     a = De5000()
     a.awal()
+    a.terang = True                      # lampu layarnya menyala, seperti di foto alat aslinya
     gl.bodi(p)
     for nama in gl.TOMBOL:
         gl.tombol(p, nama)

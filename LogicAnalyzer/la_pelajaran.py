@@ -17,13 +17,21 @@ BAGIAN = {
     "kursor": ("tombol kursor", "Dua garis untuk mengukur waktu dan frekuensi."),
     "probe": ("tombol Configure Channels", "Memilih kanal yang ditampilkan."),
     "kunci": ("tombol Configure Device", "Mengatur bagian rekaman sebelum pemicu."),
-    "pembaca": ("tombol pembaca protokol", "Menambahkan pembaca UART, I²C, atau SPI."),
+    "pembaca": ("tombol pembaca protokol", "Menambahkan pembaca UART, I²C, SPI, 1-Wire, atau PWM."),
     "penggaris": ("skala waktu", "Titik nolnya di pemicu, atau di awal rekaman."),
     "label": ("nama kanal", "Klik untuk mengganti nama dan memilih pemicunya."),
     "jejak": ("bidang jejak", "Hijau berarti tinggi, merah berarti rendah."),
     "alat": ("logic analyzer", "Delapan masukan, −0,5 sampai 5,25 V. Lebih dari itu bisa rusak."),
     "GND": ("kabel GND", "Selalu dipasang lebih dulu, ke GND rangkaian."),
     "kanal": ("kabel kanal", "Nomornya sama dengan D0 sampai D7 di layar."),
+}
+
+# Tulisan di materi pelajaran yang menunjuk ke bagiannya.
+ISTILAH = {
+    "alatnya kotak kecil": "alat", "GND alat": "GND", "kanal ke jalur": "kanal", "Scan": "pilih_alat",
+    "laju cuplik": "laju", "jumlah cuplikan": "banyak", "nama kanalnya": "label", "t = 0": "penggaris",
+    "tombol kursor": "kursor", "memperbesar": "perbesar", "baud rate": "pembaca", "SCL": "kanal",
+    "CPOL": "pembaca", "semua kanal": "label",
 }
 
 DAFTAR = [
@@ -75,6 +83,14 @@ DAFTAR = [
               "diam.\n• CPHA: data dibaca di tepi pertama (0) atau kedua (1).\n\nModenya keliru? "
               "Bitnya "
               "bergeser dan byte-nya salah.", "praktik", ("flash", "mode")),
+    Pelajaran("onewire", "Membaca 1-Wire dan PWM",
+              "1-Wire memakai satu kabel data untuk perintah dan jawabannya. Sensor suhu DS18B20 "
+              "memakainya.\n\n• Reset: jalurnya ditarik rendah 480 µs, lalu sensornya menjawab "
+              "“hadir”.\n• Bit 1: rendah sebentar, sekitar 6 µs. Bit 0: rendah 60 µs.\n• Byte dikirim "
+              "mulai dari bit yang paling rendah.\n\nPembaca PWM menuliskan duty cycle setiap periode, "
+              "jadi Anda tidak perlu mengukurnya dengan kursor.\n\nDi PulseView asli, 1-Wire dibaca "
+              "dua pembaca yang ditumpuk: link layer, lalu network layer.",
+              "praktik", ("suhu1w", "duty")),
     Pelajaran("rusak", "Mencari penyebab kerusakan",
               "• Semua kanal kacau: GND belum tersambung.\n• Selalu rendah: tegangannya di bawah 2 V, "
               "salah pin, atau perangkatnya mati.\n• Byte tidak masuk akal: baud rate, mode, atau "
@@ -272,6 +288,26 @@ def _cek_mode(o, m):
                                               "turun: Clock phase 1.")
 
 
+def _cek_1wire(o, m):
+    if _terekam(m, "DQ"):
+        return _terekam(m, "DQ")
+    p, kurang = _pembaca(m, "onewire", {"owr": "DQ"}, "1-Wire")
+    if p is None:
+        return kurang
+    if m.sesi.rekaman.laju < 2.5e5:
+        return "Bit 1 hanya 6 µs. Pilih laju 1 MHz atau lebih, lalu tekan Run."
+    return "" if len(p.tanda("data")) > 3 else "Rekamannya belum memuat jawabannya. Tekan Run lagi."
+
+
+def _cek_pwm(o, m):
+    if _terekam(m, "MOTOR"):
+        return _terekam(m, "MOTOR")
+    p, kurang = _pembaca(m, "pwm", {"data": "MOTOR"}, "PWM")
+    if p is None:
+        return kurang
+    return "" if p.tanda("data") else "Rekam lebih lama, supaya ada periode yang utuh."
+
+
 def _cek_gnd(o, m):
     if m.kabel.get("GND") != "GND":
         return "Semua kanalnya kacau. Kabel apa yang belum terpasang?"
@@ -399,6 +435,20 @@ TUGAS = [
                 rekam=True), _cek_mode,
           "Byte kedua di MISO?", "hex", _tetap(0x40),
           setelah="MOSI sekarang 01 00 00: membaca register 01. Mode ini disebut mode 1."),
+    Tugas("suhu1w", "Membaca sensor suhu 1-Wire", "Mikrokontroler meminta isi memori DS18B20 dengan "
+          "perintah BE. Baca byte pertama yang dijawab sensornya.",
+          "Tambahkan pembaca 1-Wire, OWR = D0. Setelah Reset ada CC (Skip ROM), lalu BE, lalu "
+          "jawabannya.",
+          _siap("onewire", {"GND": "GND", 0: "DQ"}, tampil={0}, laju=1e6, banyak=100_000,
+                pemicu={0: "f"}, rekam=True), _cek_1wire,
+          "Byte pertama jawabannya?", "hex", _tetap(0xB1),
+          setelah="B1 lalu 01 dibaca terbalik: 0x01B1 = 433. Dibagi 16 menjadi 27,06 °C."),
+    Tugas("duty", "Duty cycle tanpa kursor", "Baca duty cycle MOTOR dengan pembaca PWM.",
+          "Tambahkan pembaca PWM, Data = D0. Angkanya ada di baris Duty cycle.",
+          _siap("pwm", {"GND": "GND", 0: "MOTOR"}, tampil={0}, laju=1e6, banyak=100_000,
+                rekam=True), _cek_pwm,
+          "Berapa duty cycle-nya?", "%", _tetap(25),
+          setelah="Untuk PWM yang berubah-ubah, cara ini jauh lebih cepat daripada kursor."),
     Tugas("tanpa_gnd", "Semua kanal kacau", "TX sudah tersambung, tetapi rekamannya acak. Cari "
           "sebabnya, perbaiki, lalu rekam ulang.", "Seret penjepit G ke pin GND, lalu tekan Run.",
           _siap("uart", {0: "TX"}, laju=1e6, banyak=100_000, rekam=True), _cek_gnd,

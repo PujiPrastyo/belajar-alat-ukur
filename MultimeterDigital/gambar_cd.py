@@ -1,220 +1,58 @@
-"""Gambar Sanwa CD800a: badan, layar, lima tombol kuning, dan sakelar putarnya.
+"""Gambar Sanwa CD800a: lima tombol kuning, layar, dan sakelar putarnya.
 
-Koordinatnya sama dengan gambar.py, supaya probe, meja, dan benda ukurnya bisa dipakai bersama.
+Koordinatnya sama dengan gambar.py, supaya meja dan benda ukurnya bisa dipakai bersama. Badan dan
+probenya ada di badan_cd.py, dan letak semua bagiannya di ukuran_cd.py.
 """
 
-import math
-
 from PyQt5.QtCore import QPointF, QRectF, Qt
-from PyQt5.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPixmap, QPolygonF, QTransform
+from PyQt5.QtGui import QColor, QPainter, QPen, QPixmap, QPolygonF, QTransform
 
 import gambar as g
-
-BODI = QRectF(160, 14, 432, 640)
-MUKA = QRectF(184, 40, 306, 560)             # pelat depan yang miring di bagian bawahnya
-BINGKAI = QRectF(196, 54, 282, 152)          # bingkai kuning: tulisan tipe dan layarnya
-LAYAR = QRectF(206, 98, 262, 98)
-LACI = QRectF(507, 92, 72, 548)
-SIMPAN = {"merah": (525, 122, 0), "hitam": (561, 122, 0)}
-KENOP, R_KENOP = QPointF(296, 432), 82
-# Sudut tiap posisi sakelar, searah jarum jam dari atas.
-SUDUT = {"OFF": -6.0, "V": 24.0, "OHM": 50.0, "HZ": 75.0, "MA": 100.0}
-TOMBOL = {"SELECT": QPointF(222, 246), "RANGE": QPointF(280, 246), "REL": QPointF(337, 246),
-          "HOLD": QPointF(394, 246), "HZ": QPointF(451, 246)}
-R_TOMBOL = 17
-JINGGA, MERAH, PUTIH = QColor("#eaa52a"), QColor("#e5383f"), QColor("#eef0f1")
-WARNA_POSISI = {"OFF": PUTIH, "V": PUTIH, "OHM": JINGGA, "HZ": MERAH, "MA": PUTIH}
-TINTA = QColor("#14181a")
+import lambang_cd as lambang
+from badan_cd import bodi, kabel, kenop, probe  # noqa: F401
+from lambang_cd import teks as _teks
+from ukuran_cd import (BODI, KENOP, LAYAR, PUTIH, R_KENOP, R_TOMBOL, RUANG, SIMPAN, SUDUT,  # noqa: F401
+                       TINTA, TOMBOL, kotak, panjang_probe, satuan_foto)
 
 BAGIAN = {
     "layar": ("layar", LAYAR.adjusted(-4, -4, 4, 4)),
-    "SELECT": ("tombol SELECT", QRectF(198, 210, 50, 62)),
-    "RANGE": ("tombol RANGE", QRectF(255, 210, 50, 62)),
-    "REL": ("tombol ΔREL", QRectF(312, 210, 50, 62)),
-    "HOLD": ("tombol HOLD", QRectF(369, 210, 50, 62)),
-    "HZ": ("tombol Hz / %", QRectF(426, 210, 50, 62)),
-    "sakelar": ("sakelar pemilih", QRectF(210, 346, 172, 172)),
-    "V": ("posisi V", QRectF(322, 312, 74, 40)),
-    "OHM": ("posisi Ω, dioda, bunyi, dan kapasitor", QRectF(364, 352, 122, 40)),
-    "MA": ("posisi mA", QRectF(384, 428, 96, 58)),
-    "merah": ("probe merah", QRectF(508, 116, 35, 340)),
-    "hitam": ("probe hitam", QRectF(544, 116, 35, 340)),
+    "SELECT": ("tombol SELECT", kotak(48, 186, 84, 232)),
+    "RANGE": ("tombol RANGE", kotak(85, 186, 121, 232)),
+    "REL": ("tombol ΔREL", kotak(122, 186, 158, 232)),
+    "HOLD": ("tombol HOLD", kotak(159, 186, 195, 232)),
+    "HZ": ("tombol Hz / %", kotak(196, 186, 232, 232)),
+    "sakelar": ("sakelar pemilih", kotak(28, 284, 192, 448)),
+    "V": ("posisi V", kotak(127, 264, 183, 293)),
+    "OHM": ("posisi Ω, dioda, bunyi, dan kapasitor", kotak(158, 288, 237, 320)),
+    "MA": ("posisi mA", kotak(186, 361, 241, 409)),
+    "merah": ("probe merah", kotak(256, 90, 299, 497)),
+    "hitam": ("probe hitam", kotak(292, 93, 331, 478)),
+}
+
+# Tulisan di materi pelajaran yang menunjuk ke bagiannya.
+ISTILAH = {
+    "sakelar putar": "sakelar", "SELECT": "SELECT", "layarnya": "layar", "di layar": "layar",
+    "putar ke V": "V", "posisi V": "V", "putar ke Ω": "OHM", "posisi Ω": "OHM", "putar ke mA": "MA",
+    "putar ke Hz %": "V", "ΔREL": "REL", "tombol Hz/%": "HZ", "RANGE": "RANGE", "HOLD": "HOLD",
+    "probe merah": "merah", "probe hitam": "hitam",
 }
 
 
-def _teks(p, x, y, isi, ukuran, warna, rata="kiri", tebal=False, huruf="Arial"):
-    """y: garis dasar tulisannya."""
-    h = QFont(huruf)
-    h.setPixelSize(ukuran)
-    h.setBold(tebal)
-    h.setHintingPreference(QFont.PreferNoHinting)
-    p.setFont(h)
-    p.setPen(QColor(warna))
-    lebar = p.fontMetrics().horizontalAdvance(isi)
-    p.drawText(QPointF(x - {"kiri": 0, "tengah": lebar / 2, "kanan": lebar}[rata], y), isi)
-
-
-# --- Lambang -------------------------------------------------------------
-
-def _dioda(p, x, y, u, warna):
-    """Lambang dioda selebar u, dengan titik kiri tengahnya di (x, y)."""
-    p.setPen(QPen(QColor(warna), u * 0.09))
-    p.setBrush(QColor(warna))
-    p.drawLine(QPointF(x, y), QPointF(x + u, y))
-    p.drawPolygon(QPolygonF([QPointF(x + u * 0.24, y - u * 0.3), QPointF(x + u * 0.24, y + u * 0.3),
-                             QPointF(x + u * 0.68, y)]))
-    p.drawLine(QPointF(x + u * 0.74, y - u * 0.32), QPointF(x + u * 0.74, y + u * 0.32))
-
-
-def _bunyi(p, x, y, u, warna):
-    p.setPen(QPen(QColor(warna), u * 0.11, Qt.SolidLine, Qt.RoundCap))
-    p.setBrush(QColor(warna))
-    p.drawEllipse(QPointF(x + u * 0.1, y), u * 0.09, u * 0.09)
-    p.setBrush(Qt.NoBrush)
-    for i in (1, 2, 3):
-        r = u * 0.24 * i
-        p.drawArc(QRectF(x + u * 0.1 - r, y - r, 2 * r, 2 * r), -38 * 16, 76 * 16)
-
-
-def _kapasitor(p, x, y, u, warna):
-    p.setPen(QPen(QColor(warna), u * 0.11))
-    p.drawLine(QPointF(x, y), QPointF(x + u * 0.38, y))
-    p.drawLine(QPointF(x + u * 0.62, y), QPointF(x + u, y))
-    for k in (0.38, 0.62):
-        p.drawLine(QPointF(x + u * k, y - u * 0.38), QPointF(x + u * k, y + u * 0.38))
-
-
-def _dc(p, x, y, u, warna):
-    p.setPen(QPen(QColor(warna), u * 0.11))
-    p.drawLine(QPointF(x, y - u * 0.14), QPointF(x + u, y - u * 0.14))
-    for i in range(3):
-        p.drawLine(QPointF(x + u * 0.37 * i, y + u * 0.16), QPointF(x + u * (0.37 * i + 0.24),
-                                                                   y + u * 0.16))
-
-
-def _ac(p, x, y, u, warna):
-    jalur = QPainterPath(QPointF(x, y))
-    jalur.cubicTo(x + u * 0.25, y - u * 0.5, x + u * 0.25, y - u * 0.5, x + u * 0.5, y)
-    jalur.cubicTo(x + u * 0.75, y + u * 0.5, x + u * 0.75, y + u * 0.5, x + u, y)
-    p.setBrush(Qt.NoBrush)
-    p.strokePath(jalur, QPen(QColor(warna), u * 0.12, Qt.SolidLine, Qt.RoundCap))
-
-
-# --- Badan ---------------------------------------------------------------
-
-def bodi(p):
-    luar = g._bulat(BODI, 26)
-    g._bayangan(p, luar, 10, 20, 30, 150)
-    for i in range(12, 0, -1):
-        p.fillPath(luar.translated(i * 0.35, i), QColor("#1b1d20" if i > 2 else "#2a2d31"))
-    p.fillPath(luar, g._gradasi(BODI.left(), BODI.top(), BODI.right(), BODI.bottom(),
-                                "#8d9298", "#5c6066", "#34373c"))
-    dalam = g._bulat(BODI.adjusted(9, 7, -5, -7), 20)
-    p.fillPath(dalam, g._gradasi(BODI.left(), BODI.top(), BODI.right(), BODI.bottom(),
-                                 "#5d626a", "#484c54", "#3a3d44"))
-    g._tekstur(p, dalam)
-    for y in range(238, 420, 13):            # gerigi pegangan di kedua sisinya
-        for x in (BODI.left() + 1, BODI.right() - 6):
-            p.fillRect(QRectF(x, y, 5, 7), QColor(0, 0, 0, 90))
-    muka = QPainterPath()                    # pelat depannya miring di bagian bawah
-    muka.addPolygon(QPolygonF([QPointF(*t) for t in (
-        (MUKA.left(), 60), (200, 44), (476, 44), (492, 58), (492, 566), (212, 604), (196, 590)
-        )]))
-    muka.closeSubpath()
-    p.strokePath(muka, QPen(QColor(0, 0, 0, 120), 3))
-    p.fillPath(muka, g._gradasi(190, 44, 480, 600, "#3f434b", "#363a41", "#2f3238"))
-    g._tekstur(p, muka, 0.35)
-    g._cekung(p, LACI, 12, g._gradasi(LACI.left(), 0, LACI.right(), 0, "#101214", "#24272b",
-                                      "#16181b"))
-    _cetakan(p)
-
-
-def _cetakan(p):
-    _teks(p, 207, 83, "CD800a", 19, PUTIH)
-    _teks(p, 468, 82, "4000 Count", 12, PUTIH, "kanan")
-    p.setBrush(Qt.NoBrush)
-    p.setPen(QPen(QColor("#b98a2e"), 3))
-    p.drawRoundedRect(BINGKAI, 7, 7)
-    g._cekung(p, LAYAR, 5, g._gradasi(LAYAR.left(), LAYAR.top(), LAYAR.right(), LAYAR.bottom(),
-                                      "#b9bdae", "#a9ada0", "#9ea294"))
-    for nama, warna in (("SELECT", JINGGA), ("RANGE", PUTIH), ("ΔREL", PUTIH), ("HOLD", PUTIH),
-                        ("Hz  %", MERAH)):
-        kunci = {"ΔREL": "REL", "Hz  %": "HZ"}.get(nama, nama)
-        _teks(p, TOMBOL[kunci].x(), 224, nama, 13, warna, "tengah", True)
-    _teks(p, 476, 284, "AUTO POWER OFF", 10, PUTIH, "kanan")
-    for posisi, sudut in SUDUT.items():      # tanda di sekeliling sakelar
-        a = math.radians(sudut)
-        t = QPointF(KENOP.x() + (R_KENOP + 15) * math.sin(a), KENOP.y() - (R_KENOP + 15) * math.cos(a))
-        p.save()
-        p.translate(t)
-        p.rotate(sudut)
-        p.setPen(Qt.NoPen)
-        p.setBrush(WARNA_POSISI[posisi])
-        p.drawRoundedRect(QRectF(-13, -3.5, 26, 7), 3, 3)
-        p.restore()
-    _teks(p, 286, 324, "OFF", 18, PUTIH, "tengah")
-    _teks(p, 334, 338, "V", 19, PUTIH)
-    _dc(p, 351, 332, 14, PUTIH)
-    _ac(p, 370, 332, 14, PUTIH)
-    _teks(p, 384, 380, "Ω", 18, JINGGA)
-    _dioda(p, 404, 374, 20, JINGGA)
-    _bunyi(p, 430, 374, 19, JINGGA)
-    _kapasitor(p, 456, 374, 18, JINGGA)
-    _teks(p, 402, 418, "Hz   %", 18, MERAH)
-    _teks(p, 402, 454, "mA", 18, PUTIH)
-    _dc(p, 434, 448, 13, PUTIH)
-    _ac(p, 452, 448, 13, PUTIH)
-    _teks(p, 402, 468, "MAX 400mA", 10, PUTIH)
-    _teks(p, 402, 480, "FUSED", 10, PUTIH)
-    _teks(p, 208, 560, "sanwa", 31, PUTIH, tebal=True)
-    _teks(p, 209, 575, "DIGITAL", 11, PUTIH)
-    _teks(p, 209, 587, "MULTIMETER", 11, PUTIH)
-    segitiga = QPolygonF([QPointF(424, 516), QPointF(437, 540), QPointF(411, 540)])
-    p.setPen(QPen(JINGGA, 1.5))
-    p.setBrush(JINGGA)
-    p.drawPolygon(segitiga)
-    _teks(p, 424, 538, "!", 17, "#22252a", "tengah", True)
-    _dc(p, 392, 556, 13, PUTIH)
-    _ac(p, 410, 556, 13, PUTIH)
-    _teks(p, 428, 560, "600V MAX", 11, PUTIH)
-    _teks(p, 292, 575, "SIMULATOR", 10, "#a9afb6")
-
-
-# --- Tombol dan sakelar --------------------------------------------------
+# --- Tombol dan penunjuk -------------------------------------------------
 
 def tombol(p, nama, ditekan=False):
-    t = TOMBOL[nama]
+    t, r = TOMBOL[nama], R_TOMBOL
+    p.setPen(Qt.NoPen)                       # cincin hitam di sekeliling tombolnya
+    p.setBrush(g._gradasi(t.x() - r, t.y() - r, t.x() + r, t.y() + r, "#050607", "#14171a", "#6d7682"))
+    p.drawEllipse(t + QPointF(0.8, 1), r * 1.22, r * 1.22)
+    p.setBrush(QColor("#08090b"))
+    p.drawEllipse(t + QPointF(0.5, 0.6), r * 1.13, r * 1.13)
+    p.setBrush(g._gradasi(t.x() - r * 0.7, t.y() - r, t.x() + r * 0.7, t.y() + r, *(
+        ("#b98a10", "#d6a51c") if ditekan else ("#fff3a0", "#f5d433", "#e8bd12", "#a97c08"))))
+    p.drawEllipse(t, r * 0.98, r * 0.98)
     if not ditekan:
-        g._bayangan(p, g._lingkaran(t, R_TOMBOL), 2, 4, 6, 130)
-    p.setPen(QPen(QColor("#1c1e21"), 2.5))
-    p.setBrush(g._gradasi(t.x() - 12, t.y() - 16, t.x() + 12, t.y() + 16,
-                          *(("#c99710", "#dba81a") if ditekan else ("#ffe06a", "#f2bd1d", "#c98f0b"))))
-    p.drawEllipse(t, R_TOMBOL, R_TOMBOL)
-    if not ditekan:
-        p.setPen(Qt.NoPen)
-        p.setBrush(QColor(255, 255, 255, 90))
-        p.drawEllipse(t + QPointF(-4, -6), 7, 4)
-
-
-def kenop(p, sudut):
-    """Piringan hitam dengan gagang yang menunjuk posisinya."""
-    piring = g._lingkaran(KENOP, R_KENOP)
-    g._bayangan(p, piring, 5, 9, 12, 170)
-    p.fillPath(piring, g._gradasi(KENOP.x() - 60, KENOP.y() - 70, KENOP.x() + 60, KENOP.y() + 70,
-                                  "#4d5157", "#2a2d31", "#17191b"))
-    p.fillPath(g._lingkaran(KENOP, R_KENOP - 11), g._gradasi(
-        KENOP.x() - 50, KENOP.y() - 60, KENOP.x() + 50, KENOP.y() + 60, "#26292c", "#33373b"))
-    p.save()
-    p.translate(KENOP)
-    p.rotate(sudut)
-    gagang = g._bulat(QRectF(-17, -R_KENOP + 1, 34, 2 * R_KENOP - 2), 11)
-    a = math.radians(-sudut)                 # cahayanya selalu dari kiri atas
-    p.fillPath(gagang, g._gradasi(-17 * math.cos(a), -17 * math.sin(a), 17 * math.cos(a),
-                                  17 * math.sin(a), "#666b72", "#3b3f45", "#24272a"))
-    p.strokePath(gagang, QPen(QColor(0, 0, 0, 150), 1.5))
-    p.setPen(QPen(PUTIH, 4.5, Qt.SolidLine, Qt.RoundCap))
-    p.drawLine(QPointF(0, -R_KENOP + 9), QPointF(0, -R_KENOP + 30))
-    p.restore()
+        p.setBrush(QColor(255, 255, 255, 80))
+        p.drawEllipse(t + QPointF(-r * 0.2, -r * 0.42), r * 0.5, r * 0.26)
 
 
 def penunjuk(p, bagian):
@@ -230,26 +68,29 @@ def penunjuk(p, bagian):
 _RUAS = {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd",
          "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abfgcd", "O": "abcdef", "L": "fed",
          "-": "g"}
-LEBAR_ANGKA, TINGGI_ANGKA = 34, 66
+LEBAR_ANGKA, TINGGI_ANGKA, JARAK_ANGKA = 24, 63, 31          # satuan foto, begitu juga di layar()
 
 
-def _bentuk_ruas(l, t, tebal):
+def _bentuk_ruas(l, t, tebal, celah):
     """{ruas: bentuknya} untuk satu angka dengan sudut kiri atas di (0, 0)."""
-    k, s = tebal / 2, 1.6
+    k = tebal / 2
+
     def datar(y):
-        return QPolygonF([QPointF(k + s, y), QPointF(tebal + s, y - k), QPointF(l - tebal - s, y - k),
-                          QPointF(l - k - s, y), QPointF(l - tebal - s, y + k), QPointF(tebal + s, y + k)])
+        a, b = k + celah, l - k - celah
+        return QPolygonF([QPointF(a, y), QPointF(a + k, y - k), QPointF(b - k, y - k), QPointF(b, y),
+                          QPointF(b - k, y + k), QPointF(a + k, y + k)])
 
     def tegak(x, a, b):
-        return QPolygonF([QPointF(x, a + s), QPointF(x + k, a + k + s), QPointF(x + k, b - k - s),
-                          QPointF(x, b - s), QPointF(x - k, b - k - s), QPointF(x - k, a + k + s)])
+        a, b = a + celah, b - celah
+        return QPolygonF([QPointF(x, a), QPointF(x + k, a + k), QPointF(x + k, b - k), QPointF(x, b),
+                          QPointF(x - k, b - k), QPointF(x - k, a + k)])
 
     m = t / 2
-    return {"a": datar(k), "g": datar(m), "d": datar(t - k), "f": tegak(k, k, m), "e": tegak(k, m, t - k),
-            "b": tegak(l - k, k, m), "c": tegak(l - k, m, t - k)}
+    return {"a": datar(k), "g": datar(m), "d": datar(t - k), "f": tegak(k, k, m),
+            "e": tegak(k, m, t - k), "b": tegak(l - k, k, m), "c": tegak(l - k, m, t - k)}
 
 
-_BENTUK = _bentuk_ruas(LEBAR_ANGKA, TINGGI_ANGKA, 8.5)
+_BENTUK = _bentuk_ruas(LEBAR_ANGKA, TINGGI_ANGKA, 6.6, 0.5)
 
 
 def layar(p, alat, bacaan, kedip=False):
@@ -259,54 +100,51 @@ def layar(p, alat, bacaan, kedip=False):
     fungsi = bacaan.batas.fungsi if bacaan.batas else alat.fungsi
     p.save()
     p.setClipRect(LAYAR, Qt.IntersectClip)
-    x0, y0 = LAYAR.left(), LAYAR.top()
+    satuan_foto(p)
     if alat.manual is None and fungsi not in ("DIODA", "BUNYI"):
-        _teks(p, x0 + 6, y0 + 15, "AUTO", 12, TINTA, tebal=True)
+        lambang.cetak(p, 63, 93, "AUTO", 7, TINTA, 20, tebal=True)
     if fungsi.startswith("DC"):
-        _dc(p, x0 + 8, y0 + 28, 18, TINTA)
+        lambang.dc(p, 63, 102.5, 16, TINTA)
     elif fungsi.startswith("AC"):
-        _ac(p, x0 + 8, y0 + 28, 18, TINTA)
+        lambang.ac(p, 63, 102.5, 16, TINTA)
     if bacaan.relatif:
-        _teks(p, x0 + 48, y0 + 15, "Δ", 14, TINTA, tebal=True)
+        lambang.cetak(p, 90, 93, "Δ", 7, TINTA, tebal=True)
     if alat.tahan:
-        _teks(p, x0 + 68, y0 + 15, "DH", 12, TINTA, tebal=True)
+        lambang.cetak(p, 104, 93, "DH", 7, TINTA, tebal=True)
     if fungsi == "DIODA":
-        _dioda(p, x0 + 104, y0 + 11, 20, TINTA)
+        lambang.dioda(p, 130, 90, 14, TINTA)
     if fungsi == "BUNYI":
-        _bunyi(p, x0 + 106, y0 + 11, 16, TINTA)
+        lambang.bunyi(p, 131, 90, 11, TINTA)
     if alat.baterai_lemah:
-        p.setPen(QPen(TINTA, 1.6))
+        p.setPen(QPen(TINTA, 1.2))
         p.setBrush(Qt.NoBrush)
-        p.drawRect(QRectF(x0 + 140, y0 + 5, 20, 11))
-        p.fillRect(QRectF(x0 + 160, y0 + 8, 3, 5), TINTA)
-        _teks(p, x0 + 150, y0 + 14, "− +", 10, TINTA, "tengah", True)
+        p.drawRect(QRectF(204, 86, 16, 8))
+        p.fillRect(QRectF(220, 88, 2, 4), TINTA)
+        lambang.cetak(p, 212, 92, "− +", 4.4, TINTA, rata="tengah", tebal=True)
     angka = bacaan.angka
     if angka.startswith("-"):
-        p.fillRect(QRectF(x0 + 5, y0 + 56, 18, 7), TINTA)
+        p.fillRect(QRectF(64, 128.6, 14.5, 4.6), TINTA)
         angka = angka[1:]
-    x = x0 + 208                             # tepi kanan angka terakhir
-    miring = QTransform().shear(-0.08, 0)
+    x, miring, titik = 201 - LEBAR_ANGKA, QTransform().shear(-0.07, 0), False
     p.setPen(Qt.NoPen)
     p.setBrush(TINTA)
-    titik = False
     for huruf in reversed(angka):
         if huruf == ".":
             titik = True
             continue
-        x -= LEBAR_ANGKA
         p.save()
-        p.translate(x + 5, y0 + 26)
+        p.translate(x + 3, 99)
         p.setTransform(miring, True)
         if titik:                            # titiknya di kanan bawah angka ini
-            p.drawEllipse(QPointF(LEBAR_ANGKA + 6, TINGGI_ANGKA - 4), 4.4, 4.4)
+            p.drawEllipse(QPointF(LEBAR_ANGKA + 3.5, TINGGI_ANGKA - 2.6), 2.7, 2.7)
             titik = False
         for r in _RUAS.get(huruf, ""):
             p.drawPolygon(_BENTUK[r])
         p.restore()
-        x -= 12
-    _teks(p, x0 + 256, y0 + 88, bacaan.satuan, 20, TINTA, "kanan", True)
+        x -= JARAK_ANGKA
+    lambang.cetak(p, 226, 163, bacaan.satuan, 9, TINTA, rata="kanan", tebal=True)
     if bacaan.bunyi:
-        _bunyi(p, x0 + 232, y0 + 46, 20, TINTA if not kedip else "#5a6058")
+        lambang.bunyi(p, 210, 122, 13, TINTA if not kedip else "#5a6058")
     p.restore()
 
 

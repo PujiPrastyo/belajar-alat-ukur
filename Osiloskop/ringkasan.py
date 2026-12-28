@@ -1,14 +1,13 @@
 """Lembar ringkasan osiloskop satu halaman A4 dalam bentuk PDF."""
 
 from PyQt5.QtCore import QMarginsF, QRectF, Qt
-from PyQt5.QtGui import QColor, QFont, QImage, QPageLayout, QPageSize, QPainter, QPdfWriter, QPen
+from PyQt5.QtGui import QColor, QImage, QPageLayout, QPageSize, QPainter, QPdfWriter, QPen
 
 import gambar
 from osilo import Osilo
 from sinyal import Kompensasi
+from tulisan_pdf import LEBAR, TEPI, TINGGI, _butir, _tulis  # noqa: F401
 
-LEBAR, TINGGI = 794, 1123  # A4 pada 96 titik per inci
-TEPI = 44
 
 _BACA = (("Yang dicari", "Cara menghitung"), [
     ("Vpp", "kotak dari bawah ke atas × VOLTS/DIV"),
@@ -48,17 +47,6 @@ _AMAN = ["Klip hitam terhubung ke tanah. Jangan pernah menjepitkannya ke fasa at
          "biasanya lebih rendah."]
 
 
-def _tulis(p, x, y, lebar, isi, ukuran=11, tebal=False, warna="#1d2529"):
-    h = QFont("Segoe UI")
-    h.setPixelSize(ukuran)
-    h.setBold(tebal)
-    p.setFont(h)
-    p.setPen(QColor(warna))
-    kotak, cara = QRectF(x, y, lebar, 400), int(Qt.AlignLeft | Qt.TextWordWrap)
-    p.drawText(kotak, cara, isi)
-    return p.boundingRect(kotak, cara, isi).height()
-
-
 def _tabel(p, x, y, lebar, kiri, tabel):
     judul, baris = tabel
     tinggi = 22
@@ -75,18 +63,6 @@ def _tabel(p, x, y, lebar, kiri, tabel):
     p.setBrush(Qt.NoBrush)
     p.drawRect(QRectF(x, y, lebar, tinggi * (len(baris) + 1)))
     return tinggi * (len(baris) + 1)
-
-
-def _butir(p, x, y, lebar, judul, daftar, bulat=True):
-    awal = y
-    _tulis(p, x, y, lebar, judul, 13, True, "#0b5cad")
-    y += 21
-    for isi in daftar:
-        if bulat:
-            _tulis(p, x, y, 10, "•", 12)
-        geser = 11 * bulat
-        y += _tulis(p, x + geser, y, lebar - geser, isi, 12) + 5
-    return y - awal + 10
 
 
 def _panel(ruang):

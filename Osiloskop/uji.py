@@ -506,5 +506,47 @@ class UjiDaya(unittest.TestCase):
         self.assertTrue(o.siap)
 
 
+class UjiLonjakan(unittest.TestCase):
+    """ROVShoot, FOVShoot, RPREShoot, dan FPREShoot dari manual seri GDS-1000."""
+
+    def gelombang(self, naik_sesudah=0.0, turun_sesudah=0.0, naik_sebelum=0.0, turun_sebelum=0.0):
+        """Kotak 0-2 V, 100 titik per periode, dengan lonjakan selebar 5 titik di dekat tepinya."""
+        satu = [0.0] * 50 + [2.0] * 50
+        for i in range(5):
+            satu[50 + i] += naik_sesudah
+            satu[i] -= turun_sesudah
+            satu[45 + i] -= naik_sebelum
+            satu[95 + i] += turun_sebelum
+        return satu * 4
+
+    def test_masing_masing(self):
+        nama = ("ROVShoot", "FOVShoot", "RPREShoot", "FPREShoot")
+        for i, n in enumerate(nama):
+            beda = [0.0] * 4
+            beda[i] = 0.4
+            h = ukuran.semua(self.gelombang(*beda), 1e-5)
+            with self.subTest(ukuran=n):
+                self.assertAlmostEqual(h[n], 0.4, delta=0.05)
+                for lain in nama:
+                    if lain != n:
+                        self.assertLess(h[lain], 0.05)
+
+    def test_tanpa_lonjakan(self):
+        for v in (self.gelombang(), [math.sin(i / 8) for i in range(400)]):
+            h = ukuran.semua(v, 1e-5)
+            for n in ("ROVShoot", "FOVShoot", "RPREShoot", "FPREShoot"):
+                self.assertLess(h[n], 0.05)
+        datar = ukuran.semua([1.0] * 100, 1e-5)
+        self.assertIsNone(datar["ROVShoot"])
+
+    def test_probe_belum_pas(self):
+        """Probe yang kurang kompensasi melonjak, dan alatnya mengukurnya."""
+        o = siap(s.Kompensasi())
+        o.autoset()
+        for komp, lonjakan in ((0.5, True), (0, False)):
+            o.kanal[0].komp = komp
+            self.assertEqual(jalankan(o).ukur(0)["ROVShoot"] > 0.1, lonjakan)
+
+
 if __name__ == "__main__":
     unittest.main()

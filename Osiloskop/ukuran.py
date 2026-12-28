@@ -3,7 +3,8 @@
 import cmath
 import math
 
-VOLT = ("Vpp", "Vmax", "Vmin", "Vamp", "Vhi", "Vlo", "Vavg", "Vrms")
+LONJAKAN = ("ROVShoot", "FOVShoot", "RPREShoot", "FPREShoot")
+VOLT = ("Vpp", "Vmax", "Vmin", "Vamp", "Vhi", "Vlo", "Vavg", "Vrms", *LONJAKAN)
 WAKTU = ("Freq", "Period", "Risetime", "Falltime", "+Width", "-Width", "Duty")
 SATUAN = {**{n: "V" for n in VOLT}, "Freq": "Hz", "Duty": "%",
           **{n: "s" for n in ("Period", "Risetime", "Falltime", "+Width", "-Width")}}
@@ -49,7 +50,7 @@ def semua(v, dt, lo=None, hi=None):
     lo, hi = min(v) if lo is None else lo, max(v) if hi is None else hi
     vhi, vlo = _puncak_datar(v, lo, hi)
     h = {"Vpp": hi - lo, "Vmax": hi, "Vmin": lo, "Vhi": vhi, "Vlo": vlo, "Vamp": vhi - vlo,
-         **{n: None for n in WAKTU}}
+         **{n: None for n in WAKTU + LONJAKAN}}
     tengah = (vhi + vlo) / 2
     lewat = lintasan(v, dt, tengah, 0.12 * (hi - lo)) if hi > lo else []
     naik = [t for t, x in lewat if x]
@@ -69,7 +70,26 @@ def semua(v, dt, lo=None, hi=None):
     for nama, daftar, arah in (("Risetime", naik, 1), ("Falltime", turun, -1)):
         if daftar:
             h[nama] = _waktu_tepi(v, dt, daftar[0], vlo, vhi, arah)
+    h |= _lonjakan(v, dt, lewat, vlo, vhi)
     return h
+
+
+def _lonjakan(v, dt, lewat, vlo, vhi):
+    """Seberapa jauh gelombang melewati bagian datarnya sesudah (OV) dan sebelum (PRE) tiap tepi.
+
+    Di antara dua tepi, paruh pertamanya milik tepi sebelumnya dan paruh keduanya milik tepi
+    berikutnya. Yang dicari lonjakan terbesar di layar.
+    """
+    hasil = {}
+    for (a, naik), (b, _) in zip(lewat, lewat[1:]):
+        i, j = math.ceil(a / dt), math.floor(b / dt)
+        tengah = (i + j) // 2
+        for nama, isi in (("ROVShoot" if naik else "FOVShoot", v[i:tengah + 1]),
+                          ("FPREShoot" if naik else "RPREShoot", v[tengah:j + 1])):
+            if isi:
+                beda = max(isi) - vhi if naik else vlo - min(isi)
+                hasil[nama] = max(hasil.get(nama, 0.0), beda, 0.0)
+    return hasil
 
 
 def _waktu_tepi(v, dt, saat, vlo, vhi, arah):

@@ -22,6 +22,7 @@ import gambar_benda
 import gambar_papan
 import meter
 from gambar_rangkaian import SAKELAR
+from papan_ketik import Bagian, PapanKetik       # dipinjam dari folder osiloskop
 from ukur import Bacaan, Setara, hambatan_arus, ukur
 from perbesaran import Perbesaran
 
@@ -88,6 +89,7 @@ class Alat(QWidget):
         self._detak.timeout.connect(self._ayun)
         self._belakang = self._depan = self._peta_sorot = self._peta_lensa = None
         self._skala, self._geser = 1.0, QPointF()
+        self.papan_ketik = PapanKetik(self)
         self.lensa = Perbesaran(self, gambar.LEBAR, gambar.TINGGI)
 
     # --- Sakelar ---------------------------------------------------------
@@ -242,6 +244,17 @@ class Alat(QWidget):
     @staticmethod
     def _lawan(warna):
         return "merah" if warna == "hitam" else "hitam"
+
+    # CD800a punya probenya sendiri, jadi menggantikan tiga yang berikut ini.
+
+    def _panjang_probe(self, warna):
+        return gambar.PANJANG_PROBE
+
+    def _gambar_probe(self, p, warna):
+        gambar.probe(p, warna, *self._pose[warna])
+
+    def _gambar_kabel(self, p, warna):
+        gambar.kabel(p, warna, self._pose[warna], self.SIMPAN[warna])
 
     @staticmethod
     def _miring(warna, ujung, lawan):
@@ -504,7 +517,7 @@ class Alat(QWidget):
     def _gambar_benda(self, p):
         """Benda yang diukur, dengan kabel di belakangnya dan probe di depannya."""
         for warna in WARNA:
-            gambar.kabel(p, warna, self._pose[warna], self.SIMPAN[warna])
+            self._gambar_kabel(p, warna)
         if self.benda:
             p.save()
             p.setOpacity(self._muncul)
@@ -517,7 +530,7 @@ class Alat(QWidget):
         if self._seret and self._seret[0] not in ("adj", "sekrup"):
             self._gambar_sasaran(p)
         for warna in WARNA:
-            gambar.probe(p, warna, *self._pose[warna])
+            self._gambar_probe(p, warna)
 
     def _gambar_jarum(self, p):
         p.save()
@@ -625,7 +638,7 @@ class Alat(QWidget):
             dx, dy = titik.x() - x, titik.y() - y
             sepanjang = -dx * math.sin(a) + dy * math.cos(a)
             samping = dx * math.cos(a) + dy * math.sin(a)
-            if abs(samping) < 15 and -8 < sepanjang < gambar.PANJANG_PROBE:
+            if abs(samping) < 15 and -8 < sepanjang < self._panjang_probe(warna):
                 return warna
         return None
 
@@ -654,6 +667,13 @@ class Alat(QWidget):
             if math.hypot(titik.x() - (x - 12), titik.y() - (y + 4)) < 16:
                 return warna
         return None
+
+    def bagian_ketik(self):
+        """Bagian yang bisa dipilih dengan papan ketik, lihat papan_ketik.py."""
+        kotak = {n: gambar.BAGIAN[n][1] for n in ("sakelar", "adj", "sekrup")}
+        return [Bagian("Sakelar pemilih", kotak["sakelar"], True, gambar.KENOP + QPointF(0, -50)),
+                Bagian("Kenop 0Ω ADJ", kotak["adj"], True),
+                Bagian("Sekrup pengatur nol", kotak["sekrup"], True)]
 
     def bagian_di(self, titik):
         """Nama bagian alat (kunci di gambar.BAGIAN), atau teks kosong."""
@@ -697,7 +717,7 @@ class Alat(QWidget):
 
     def _seret_probe(self, titik):
         warna, geser = self._seret
-        x = min(max(titik.x() - geser.x(), 515), 915)
+        x = min(max(titik.x() - geser.x(), min(s[0] for s in self.SIMPAN.values()) - 8), 915)
         y = min(max(titik.y() - geser.y(), 40), 420)
         kontak, menyatu = dict(self.kontak), False
         kontak[warna] = None

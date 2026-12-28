@@ -15,12 +15,14 @@ from alat import Alat
 from halaman import (BacaSkala, CariKerusakan, CobaBebas, HalamanKemajuan, Praktik,
                      UjiKomponen)
 from halaman_belajar import Belajar, BukuCatatan, CekAlat, Kenali, Ujian
-from halaman_lanjut import (HalamanDigital, HalamanKasus, HalamanMisi, Harian, PengaruhAlat,
-                            Rakit)
+from halaman_lanjut import (HalamanDigital, HalamanKasus, HalamanMisi, Harian, LembarMultimeter,
+                            PengaruhAlat, Rakit)
 from kemajuan import BERKAS, Kemajuan
 from pengaturan import Pengaturan
 from suara import Suara
 from widget import GAYA, label, tombol
+
+LEBAR_PANEL = 330
 
 
 class Aplikasi(QWidget):
@@ -28,17 +30,20 @@ class Aplikasi(QWidget):
     # Kelompok tab: tulisan, lalu (kunci, tulisan tab, kelas halaman).
     KELOMPOK = [
         ("Belajar", [("belajar", "Pelajaran", Belajar), ("harian", "Harian", Harian),
-                     ("ujian", "Ujian", Ujian), ("kemajuan", "Kemajuan", HalamanKemajuan)]),
-        ("Latihan", [("baca", "Baca skala", BacaSkala), ("praktik", "Praktik", Praktik),
-                     ("cek", "Cek alat", CekAlat), ("komponen", "Komponen", UjiKomponen)]),
+                     ("kemajuan", "Kemajuan", HalamanKemajuan)]),
+        ("Latihan", [("kenali", "Kenali", Kenali), ("baca", "Skala", BacaSkala),
+                     ("praktik", "Praktik", Praktik), ("komponen", "Komponen", UjiKomponen),
+                     ("ujian", "Ujian", Ujian)]),
         ("Rangkaian", [("rangkaian", "Kerusakan", CariKerusakan), ("kasus", "Kasus", HalamanKasus),
                        ("beban", "Pengaruh", PengaruhAlat), ("rakit", "Rakit", Rakit)]),
-        ("Alat", [("bebas", "Coba bebas", CobaBebas), ("misi", "Misi", HalamanMisi),
-                  ("catatan", "Catatan", BukuCatatan), ("digital", "Digital", HalamanDigital)]),
+        ("Alat", [("bebas", "Coba bebas", CobaBebas), ("cek", "Cek alat", CekAlat),
+                  ("digital", "Digital", HalamanDigital)]),
+        ("Alat asli", [("misi", "Misi", HalamanMisi), ("catatan", "Catatan", BukuCatatan),
+                       ("lembar", "Lembar", LembarMultimeter)]),
     ]
 
     JUDUL, PDF = "Belajar Multimeter YX360TRF", "Ringkasan YX360TRF.pdf"
-    PELAJARAN, KENALI = pelajaran.DAFTAR, Kenali
+    PELAJARAN = pelajaran.DAFTAR
     # Kategori yang lemah -> halaman untuk melatihnya. Yang tidak disebut: baca skala.
     LATIH = {"batas": "praktik", "komponen": "komponen", "rangkaian": "rangkaian", "alat": "cek",
              "kasus": "kasus", "beban": "beban"}
@@ -84,8 +89,6 @@ class Aplikasi(QWidget):
                 baris.addWidget(t)
             self.baris_tab.addWidget(wadah)
             self.terakhir[i] = daftar[0][0]
-        self.baris_tab.setFixedHeight(32)
-        self._tambah_halaman("kenali", self.KENALI)  # hanya dibuka dari pelajaran 1
 
         self.grup.idClicked.connect(lambda i: self.pilih(self.terakhir[i]))
         self.tab.idClicked.connect(lambda i: self.pilih(self._urutan[i]))
@@ -95,8 +98,8 @@ class Aplikasi(QWidget):
         self.alat.catatan.connect(lambda t: self.sekarang.saat_catatan(t))
         self.alat.bunyi.connect(self.suara.bunyikan)
 
-        kartu = QFrame(objectName="panel")
-        kartu.setFixedWidth(330)
+        self.kartu = kartu = QFrame(objectName="panel")
+        self.atur_ukuran()
         isi = QVBoxLayout(kartu)
         isi.setContentsMargins(18, 14, 18, 12)
         isi.setSpacing(12)
@@ -134,6 +137,12 @@ class Aplikasi(QWidget):
         baris.addLayout(kolom)
         self.pilih("belajar")
 
+    def atur_ukuran(self):
+        """Panelnya melebar mengikuti ukuran tulisan di tema.skala."""
+        self.kartu.setFixedWidth(round(LEBAR_PANEL * tema.skala))
+        self.baris_tab.setFixedHeight(round(32 * tema.skala))
+        self.setStyleSheet(tema.gaya(GAYA))
+
     def _tombol_tab(self, tulisan, gaya, grup, nomor):
         t = QPushButton(tulisan, objectName=gaya, checkable=True)
         t.setCursor(Qt.PointingHandCursor)
@@ -165,12 +174,11 @@ class Aplikasi(QWidget):
         if self.kunci:
             self.sekarang.keluar()
         self.kunci = kunci
-        i, t = self.tab_kunci["belajar" if kunci == "kenali" else kunci]
+        i, t = self.tab_kunci[kunci]
         t.setChecked(True)
         self.grup.button(i).setChecked(True)
         self.baris_tab.setCurrentIndex(i)
-        if kunci != "kenali":
-            self.terakhir[i] = kunci
+        self.terakhir[i] = kunci
         def buka():
             self.tumpukan.setCurrentIndex(self._urutan.index(kunci))
             self._tulis_spanduk()

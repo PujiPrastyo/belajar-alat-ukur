@@ -37,7 +37,7 @@ TERAKHIR = 20  # penilaian memakai 20 soal terakhir, supaya kemajuan cepat terli
 
 class Kemajuan:
     KATEGORI = KATEGORI
-    BUATAN = ("catatan", "rakitan")           # dibuat pengguna sendiri
+    BUATAN = ("catatan", "rakitan", "lembar")           # dibuat pengguna sendiri
 
     def __init__(self, berkas=BERKAS):
         self.berkas = Path(berkas)
@@ -49,7 +49,7 @@ class Kemajuan:
     def _kosong():
         return {"kategori": {}, "kesalahan": {}, "harian": {}, "pelajaran": [],
                 "ujian": [], "catatan": [], "setelan": {}, "misi": [], "ulang": {},
-                "harian_selesai": {}, "rakitan": [], "hari": {}}
+                "harian_selesai": {}, "rakitan": [], "hari": {}, "lembar": {}}
 
     def _muat(self):
         try:

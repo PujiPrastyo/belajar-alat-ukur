@@ -10,7 +10,6 @@ from PyQt5.QtCore import QPointF, QRectF, Qt
 from PyQt5.QtGui import (QColor, QFont, QFontMetricsF, QImage, QLinearGradient, QPainter,
                          QPainterPath, QPen, QRadialGradient)
 
-import kartu_alat
 import potret
 
 NAMA = "Belajar Alat Ukur"
@@ -18,6 +17,13 @@ AJAKAN = ("Berlatih memakai alat ukur elektronik", "sebelum memegang yang asli."
 UBIN = {"multimeter": "Multimeter analog", "digital": "Multimeter digital", "lcr": "LCR meter",
         "osiloskop": "Osiloskop", "logika": "Logic analyzer", "pembangkit": "Pembangkit fungsi",
         "catudaya": "Catu daya", "lab": "Meja lab"}
+# Ubin di README: (cahaya, latar atas, latar bawah).
+WARNA_UBIN = {"multimeter": ("#ff9d94", "#4a2b2c", "#33201f"),
+              "digital": ("#ffb67a", "#4b3220", "#332216"), "lcr": ("#ff9dc8", "#4a2438", "#331b28"),
+              "osiloskop": ("#f5c95f", "#463a1c", "#302813"),
+              "logika": ("#9cc3ff", "#22375a", "#1a2940"),
+              "pembangkit": ("#7edca5", "#21422f", "#182e21"),
+              "catudaya": ("#c3aef7", "#382f55", "#27213a"), "lab": ("#7fd3e8", "#1d424e", "#152e37")}
 
 
 def _kanvas(lebar, tinggi, sudut):
@@ -119,7 +125,7 @@ def ubin(s):
     for kunci in UBIN:
         w, h = 400, 340
         g, p = _kanvas(w, h, 28)
-        terang, _, atas, bawah = kartu_alat.WARNA[True][kunci]
+        terang, atas, bawah = WARNA_UBIN[kunci]
         p.fillRect(g.rect(), _gradasi(QPointF(0, 0), QPointF(0, h), atas, bawah))
         cahaya, warna = QRadialGradient(QPointF(w / 2, h * 0.46), w * 0.5), QColor(terang)
         for letak, pekat in ((0, 70), (1, 0)):

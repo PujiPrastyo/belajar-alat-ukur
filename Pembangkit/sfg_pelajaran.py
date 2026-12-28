@@ -49,6 +49,15 @@ BAGIAN = {
     "POWER": ("tombol POWER", "Menyalakan dan mematikan alat."),
 }
 
+# Tulisan di materi pelajaran yang menunjuk ke bagiannya.
+ISTILAH = {
+    "SHIFT": "SHIFT", "MHz": "MHz", "kHz": "kHz", "Hz/%": "Hz", "tombol kursor": "kursor",
+    "kenop besar": "edit", "AMPL": "ampl", "SHIFT 8": "8", "WAVE": "WAVE", "duty cycle": "7",
+    "offset": "offset", "TTL/CMOS OUTPUT": "keluar_ttl", "OUTPUT": "keluar", "SHIFT 6": "6",
+    "SHIFT 3": "3", "SHIFT 5": "5", "SWEEP SPAN": "span", "SWEEP TIME": "waktu", "SHIFT 1": "1",
+    "COUNTER INPUT": "counter", "AM": ".", "FM": "4",
+}
+
 
 # --- Pelajaran -----------------------------------------------------------
 

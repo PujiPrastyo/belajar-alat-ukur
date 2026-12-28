@@ -13,6 +13,11 @@ class Kasus:
     tindakan: dict     # kerusakan -> perbaikan yang benar
     wajar: int         # jumlah pengukuran yang wajar untuk teknisi
 
+    @property
+    def kunci(self):
+        """Setiap kasus memakai rangkaian yang berbeda."""
+        return self.kelas.kunci
+
 
 DAFTAR = [
     Kasus("Adaptor router mati",

@@ -14,8 +14,9 @@ import satuan
 import sinyal
 import soal
 import tugas
-from bantuan import BAGIAN
+from bantuan import BAGIAN, ISTILAH
 from osilo import BELUM_NYALA, VOLT_DIV
+from tautan import PETUNJUK, Materi
 from widget import Daftar, Umpan, label, tombol
 
 
@@ -79,6 +80,7 @@ class Halaman(QWidget):
 class HalamanPelajaran(Halaman):
     mulai = pyqtSignal(object)
     DAFTAR, JUDUL = pelajaran.DAFTAR, "Jalur belajar osiloskop"
+    ISTILAH = ISTILAH                    # tulisan di materi yang menunjuk ke alatnya
 
     def __init__(self, alat, kemajuan):
         super().__init__(alat, kemajuan)
@@ -101,17 +103,24 @@ class HalamanPelajaran(Halaman):
         kotak = QVBoxLayout(self.rinci)
         kotak.setContentsMargins(0, 0, 0, 0)
         kotak.setSpacing(12)
-        self.materi, self.target = label(), label(nama="tebal")
+        self.materi, self.target = Materi(alat, self.ISTILAH), label(nama="tebal")
+        self.petunjuk = label(PETUNJUK, "redup")
         kotak.addWidget(self.materi)
+        kotak.addWidget(self.petunjuk)
         kotak.addWidget(self.target)
         kotak.addWidget(tombol("Mulai latihan", lambda: self.mulai.emit(self.terbuka)))
         kotak.addWidget(tombol("Kembali ke daftar", self.masuk, "kecil"))
         self.isi.addWidget(self.rinci)
         self.isi.addStretch()
 
+    def keluar(self):
+        self.alat.tunjuk = None
+        self.alat.update()
+
     def boleh(self, i):
         d = self.DAFTAR
-        return self.kemajuan.lulus(d[i].kunci) or all(self.kemajuan.lulus(p.kunci) for p in d[:i])
+        return (self.kemajuan.setelan("terbuka", False) or self.kemajuan.lulus(d[i].kunci)
+                or all(self.kemajuan.lulus(p.kunci) for p in d[:i]))
 
     def masuk(self):
         self._bebaskan()
@@ -119,8 +128,11 @@ class HalamanPelajaran(Halaman):
         d = self.DAFTAR
         lulus = sum(self.kemajuan.lulus(p.kunci) for p in d)
         self.judul.setText(self.JUDUL)
-        self.status.setText(f"{lulus} dari {len(d)} pelajaran lulus. Yang berikutnya terbuka "
-                            "setelah yang sebelumnya lulus.")
+        self.status.setText(
+            f"{lulus} dari {len(d)} pelajaran lulus. Semuanya terbuka."
+            if self.kemajuan.setelan("terbuka", False) else
+            f"{lulus} dari {len(d)} pelajaran lulus. Yang berikutnya terbuka "
+            "setelah yang sebelumnya lulus.")
         for i, (p, t) in enumerate(zip(d, self.tombol)):
             sudah, boleh = self.kemajuan.lulus(p.kunci), self.boleh(i)
             t.setText(f"{'✓' if sudah else '➤' if boleh else '○'}  {i + 1}. {p.judul}")
@@ -131,7 +143,7 @@ class HalamanPelajaran(Halaman):
     def buka(self, p):
         self.terbuka = p
         self.judul.setText(f"{self.DAFTAR.index(p) + 1}. {p.judul}")
-        self.materi.setText(p.materi)
+        self.petunjuk.setVisible(self.materi.tulis(p.materi))
         self.target.setText(
             f"Untuk lulus: selesaikan {len(p.pilihan)} tugas." if p.halaman == "praktik"
             else f"Untuk lulus: {p.target} jawaban benar.")
@@ -152,7 +164,10 @@ class Kenali(Halaman):
         self.umpan = Umpan()
         self.penjelasan = label()
         self.tombol = tombol("Berikutnya", self.soal_baru)
-        for w in (self.judul, self.umpan, self.penjelasan, self.tombol):
+        self.tombol_tunjuk = tombol("Tunjukkan letaknya", self._tunjukkan, "kecil")
+        self.hitungan, self.benar, self.banyak = label(nama="redup"), 0, 0
+        for w in (self.judul, self.umpan, self.penjelasan, self.tombol, self.tombol_tunjuk,
+                  self.hitungan):
             self.isi.addWidget(w)
         self.isi.addStretch()
         alat.bagian.connect(self._diklik)
@@ -174,21 +189,33 @@ class Kenali(Halaman):
         self.umpan.tampilkan()
         self.penjelasan.clear()
         self.tombol.hide()
+        self.tombol_tunjuk.show()
         self.alat.tunjuk = None
         self.alat.update()
+
+    def _tunjukkan(self):
+        """Yang belum tahu letaknya boleh melihatnya. Tidak dihitung benar atau salah."""
+        self.dijawab = True
+        self._selesai()
+
+    def _selesai(self):
+        self.penjelasan.setText(self.BAGIAN[self.dicari][1])
+        self.alat.tunjuk = self.dicari
+        self.alat.update()
+        self.tombol_tunjuk.hide()
+        self.tombol.show()
+        self.tombol.setFocus()
 
     def _diklik(self, bagian):
         if self.dijawab:
             return
         self.dijawab = True
         benar = bagian == self.dicari
+        self.benar, self.banyak = self.benar + benar, self.banyak + 1
+        self.hitungan.setText(f"Benar: {self.benar} dari {self.banyak}.")
         self.umpan.tampilkan(*(("tepat", "Benar!") if benar else (
             "salah", f"Itu {self.BAGIAN[bagian][0]}. Yang dicari ada di dalam bingkai kuning.")))
-        self.penjelasan.setText(self.BAGIAN[self.dicari][1])
-        self.alat.tunjuk = self.dicari
-        self.alat.update()
-        self.tombol.show()
-        self.tombol.setFocus()
+        self._selesai()
         self.hasil.emit(benar, self.dicari)
 
 
@@ -614,7 +641,8 @@ class HalamanKemajuan(Halaman):
             f"Tugas merakit: {len(k.data['tantangan'])} dari {len(rakitan.TANTANGAN)}.\n"
             + (f"Nilai ujian terakhir: {k.data['ujian'][-1]['nilai']}.\n" if k.data["ujian"]
                else "")
-            + "\n".join(f"{nama}: {k.jumlah_latihan(x)[0]} benar dari {k.jumlah_latihan(x)[1]}."
+            + "\n".join((f"{nama}: {k.jumlah_latihan(x)[0]} benar dari {k.jumlah_latihan(x)[1]}."
+                         if k.jumlah_latihan(x)[1] else f"{nama}: belum dicoba.")
                         for x, nama in (("klip", "Klip ground"), ("kasus", "Kasus perbaikan"),
                                         ("gabungan", "Meja gabungan"))))
 

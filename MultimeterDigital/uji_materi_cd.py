@@ -8,6 +8,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(1, str(Path(__file__).resolve().parent.parent / "Multimeter"))
+sys.path.append(str(Path(__file__).resolve().parent.parent / "Osiloskop"))   # lembar kerjanya
 
 from PyQt5.QtCore import QPoint, QPointF, Qt  # noqa: E402
 from PyQt5.QtTest import QTest  # noqa: E402

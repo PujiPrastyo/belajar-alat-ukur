@@ -13,9 +13,11 @@ import gambar
 import gambar_papan
 import layar
 import sinyal
+from bantuan import BAGIAN
 from kemajuan import FOLDER
 from klip import BAHAYA, KORSLET
 from osilo import Osilo
+from papan_ketik import Bagian, PapanKetik
 from perbesaran import Perbesaran
 
 # Derajat putaran mouse untuk satu langkah kenop.
@@ -70,6 +72,7 @@ class Osiloskop(QWidget):
         self._pudar = {}            # nama probe atau kabel -> keburaman yang sedang dipakai
         self._belakang = self._panel = None
         self._skala, self._geser = 1.0, QPointF()
+        self.papan_ketik = PapanKetik(self)
         self.lensa = Perbesaran(self, gambar.LEBAR, gambar.TINGGI)
         self._jam = QElapsedTimer()
         self._jam.start()
@@ -522,6 +525,33 @@ class Osiloskop(QWidget):
             pena.setWidthF(4 if aktif else 2)
             p.setPen(pena)
             p.drawEllipse(QPointF(x, y + (8 if nama != "uji" else 0)), 17, 17)
+
+    # --- Papan ketik -----------------------------------------------------
+
+    def bagian_ketik(self):
+        """Bagian yang bisa dipilih dengan papan ketik, lihat papan_ketik.py."""
+        hasil = [Bagian(n, gambar.daerah(n)) for n in (*gambar.TOMBOL, "POWER")]
+        hasil += [Bagian(f"F{i}", QRectF(x - 24, y - 16, 48, 32))
+                  for i, (x, y) in enumerate(gambar.FUNGSI, 1)]
+        hasil += [Bagian(BAGIAN[n][0], gambar.daerah(n), True) for n in gambar.KENOP]
+        hasil.append(Bagian(BAGIAN["layar"][0], gambar.LAYAR))
+        for i in (0, 1):
+            x, y, _ = self._pose[i]
+            hasil.append(Bagian(f"Probe CH{i + 1}", QRectF(x - 16, y - 16, 32, 32), True,
+                                putar=lambda arah, i=i: self._geser_probe(i, arah)))
+            if self._ada_kartu:
+                satu, sepuluh, sekrup = gambar.daerah_kartu(i)
+                hasil += [Bagian(f"Probe CH{i + 1} ×1", satu), Bagian(f"Probe CH{i + 1} ×10", sepuluh),
+                          Bagian(f"Kompensasi CH{i + 1}", QRectF(sekrup.x() - 20, sekrup.y() - 20, 40,
+                                                                40), True)]
+        return hasil
+
+    def _geser_probe(self, i, arah):
+        """Memindahkan probe ke titik ukur berikutnya. Yang pertama: terlepas."""
+        semua = [None, *self._sasaran()]
+        self.pasang(i, semua[(semua.index(self.tempat[i]) + arah) % len(semua)], langsung=True)
+        self.bunyi.emit("tempel")
+        self._selesai_ubah()
 
     # --- Mencari bagian di bawah mouse -----------------------------------
 

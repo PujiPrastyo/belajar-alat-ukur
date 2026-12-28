@@ -98,7 +98,8 @@ def _sakelar_tuas(p, x, y, menyala):
                else QPointF(x + 18, y - 34))
     for dx in (-26, 28):
         p.fillPath(_lingkaran(QPointF(x + dx, y), 5), QColor("#59636a"))
-    _teks(p, x, y + 28, "ON" if menyala else "OFF", 13, warna, tebal=True)
+    _teks(p, x, y + 28, "ON" if menyala else "OFF", 13,
+          tema.warna("#14582a" if menyala else "#96201a"), tebal=True)
 
 
 def _tombol_daya(p, kotak, menyala):
@@ -185,12 +186,12 @@ def _pembagi(p, b, nyala):
     _kawat(p, [(836, 170), (836, 214)])
     _kawat(p, [(836, 278), (836, 300), (655, 300), (655, 250)])
     _kawat(p, [(836, 192), (892, 192)])
-    _teks(p, 893, 170, "keluar", 13, "#1d2529", tebal=True)
-    _teks(p, 893, 212, "6 V?" if b.kerusakan else "6 V", 14, "#96201a", tebal=True)
+    _teks(p, 893, 170, "keluar", 13, tema.warna("#1d2529"), tebal=True)
+    _teks(p, 893, 212, "6 V?" if b.kerusakan else "6 V", 14, tema.warna("#96201a"), tebal=True)
     _resistor(p, 836, 138, b.ohm)
     _resistor(p, 836, 246, b.ohm)
-    _teks(p, 804, 138, "R1", 14, "#1d2529", tebal=True)
-    _teks(p, 804, 246, "R2", 14, "#1d2529", tebal=True)
+    _teks(p, 804, 138, "R1", 14, tema.warna("#1d2529"), tebal=True)
+    _teks(p, 804, 246, "R2", 14, tema.warna("#1d2529"), tebal=True)
     _kotak(p, QRectF(618, 128, 74, 128), 10, "#f3f5f6", "#d5dade", "#a9b1b7")
     _teks(p, 655, 146, "+", 20, "#b3261e", tebal=True)
     _teks(p, 655, 172, "12 V DC", 14, "#22282c", tebal=True)
@@ -204,7 +205,7 @@ def _adaptor(p, b, nyala):
         _kawat(p, [(616, y), (672, y)], "#8a5a2b" if y == 112 else "#2f62a8")
         _kawat(p, [(712, y), (786, y)])
         _kawat(p, [(812, y), (904, y)], "#c4552d" if y == 112 else "#33383c")
-    _teks(p, 640, 174, "220 V~", 13, "#96201a", tebal=True)
+    _teks(p, 640, 174, "220 V~", 13, tema.warna("#96201a"), tebal=True)
     # Trafo: inti besi dengan dua lilitan.
     _kotak(p, QRectF(664, 88, 56, 172), 6, "#79828a", "#4a5259", "#2b3136")
     for x, warna in ((678, "#c9772f"), (706, "#d9974f")):

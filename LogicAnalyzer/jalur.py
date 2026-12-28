@@ -131,6 +131,31 @@ def spi(kirim, terima, frek, periode, mode=0, mulai=2e-4, volt=3.3):
     return tuple(j.jadi(periode, volt) for j in (cs, clk, mosi, miso))
 
 
+def onewire(isi, periode, mulai=1e-3, volt=5.0):
+    """Reset, jawaban hadir, lalu semua byte. Yang mengirim perintah dan yang menjawab satu jalur."""
+    d, t = _Tulis(1), mulai
+    for rendah, tunggu in ((500e-6, 30e-6), (120e-6, 400e-6)):
+        d.ke(t, 0)
+        d.ke(t + rendah, 1)
+        t += rendah + tunggu
+    for x in isi:
+        for n in range(8):
+            d.ke(t, 0)
+            d.ke(t + (6e-6 if x >> n & 1 else 60e-6), 1)
+            t += 70e-6
+        t += 40e-6
+    return d.jadi(periode, volt)
+
+
+def crc_dallas(isi):
+    """Byte pemeriksa DS18B20."""
+    crc = 0
+    for x in isi:
+        for _ in range(8):
+            crc, x = crc >> 1 ^ (0x8C if (crc ^ x) & 1 else 0), x >> 1
+    return crc
+
+
 def pantul(periode=0.2, benih=3, volt=5.0):
     """Tombol ke GND: kontaknya memantul beberapa kali saat ditekan dan saat dilepas."""
     acak, tepi = random.Random(benih), []
@@ -178,6 +203,9 @@ def _dua(nama, jalur):
     return dict(zip(nama, jalur))
 
 
+# Isi memori DS18B20 di 27,06 °C: suhu, dua batas alarm, ketelitian 12 bit, lalu pemeriksanya.
+_DS18B20 = (0xB1, 0x01, 0x4B, 0x46, 0x7F, 0xFF, 0x0C, 0x10)
+
 PAPAN = {p.kunci: p for p in (
     _papan("pwm", "Penggerak motor", "ATmega328", "PWM untuk motor, pulsa untuk servo, dan clock 2 "
                                                   "MHz.",
@@ -199,6 +227,8 @@ PAPAN = {p.kunci: p for p in (
            **_dua(("SCL", "SDA"), i2c([(0x50, "w", (0x00, 0x10, 0x41), (0, 0, 0, 0), False)], 1e5,
                                       0.005)),
            VCC=tetap(1, 3.3)),
+    _papan("onewire", "Sensor suhu 1-Wire", "DS18B20", "Perintah dan jawabannya lewat satu kabel, DQ.",
+           DQ=onewire((0xCC, 0xBE, *_DS18B20, crc_dallas(_DS18B20)), 0.02)),
     _papan("spi", "Flash SPI", "W25Q32", "Mikrokontroler meminta identitas flash. SPI mode 0, 1 MHz.",
            **_dua(("CS", "CLK", "MOSI", "MISO"), spi((0x9F, 0, 0, 0), (0, 0xEF, 0x40, 0x16), 1e6,
                                                      0.002))),

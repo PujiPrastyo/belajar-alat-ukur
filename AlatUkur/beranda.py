@@ -1,121 +1,114 @@
-"""Halaman depan: satu ajakan belajar, kegiatan pekan ini, dan semua alatnya."""
+"""Halaman depan: satu alat besar di panggung, dan semua alat berjajar di bawahnya."""
 
 from PyQt5.QtCore import Qt, pyqtSignal
-from PyQt5.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QPushButton, QVBoxLayout,
-                             QWidget)
+from PyQt5.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
 import ajakan
 from gaya import label, lembar
 from grafik_pekan import GrafikPekan
-from kartu_alat import JEJAK, KartuAlat
+from panggung import WARNA, Panggung
 from pekan import berturut, pekan
-from sorotan import Sorotan
+from pita import Pita
 
 
-class KartuPekan(QFrame):
+class KegiatanPekan(QWidget):
     """Hari berturut-turut dan grafik kegiatan tujuh hari terakhir."""
 
     def __init__(self):
-        super().__init__(objectName="kartu")
-        self.setFixedWidth(356)
-        self.setMaximumHeight(320)           # sama dengan ajakan di sebelahnya
+        super().__init__()
         isi = QVBoxLayout(self)
-        isi.setContentsMargins(20, 14, 20, 12)
+        isi.setContentsMargins(0, 0, 0, 0)
         isi.setSpacing(6)
-        self.lama, self.arti = label(nama="besar"), label("belajar berturut-turut", "redup")
-        atas = QHBoxLayout()
-        atas.setSpacing(10)
-        for w in (self.lama, self.arti):
-            w.setWordWrap(False)
-            atas.addWidget(w, 0, Qt.AlignBottom)
-        atas.addStretch()
-        isi.addLayout(atas)
-        self.grafik = GrafikPekan()
-        isi.addWidget(self.grafik, 1)
+        self.lama, self.grafik = label(nama="runtun"), GrafikPekan()
+        self.lama.setWordWrap(False)
+        isi.addWidget(self.lama, 0, Qt.AlignRight)
+        isi.addWidget(self.grafik, 0, Qt.AlignRight)
 
     def isi(self, semua):
         """semua: {alat: {tanggal: jumlah kegiatan}}"""
-        self.lama.setText(f"{berturut(semua)} hari")
-        self.grafik.isi(pekan(semua))
+        lama, tujuh = berturut(semua), pekan(semua)
+        self.lama.setText(f"{lama} hari berturut-turut" if lama else "Kegiatan pekan ini" if any(
+            x for _, x in tujuh) else "Belum ada latihan pekan ini")
+        self.grafik.isi(tujuh)
 
 
-class TawaranLama(QFrame):
-    """Menawarkan kemajuan dari pemasangan sebelumnya. Menempati kartu pekan yang masih kosong."""
+class TawaranLama(QWidget):
+    """Menawarkan kemajuan dari pemasangan sebelumnya. Menggantikan kegiatan pekan yang kosong."""
     folder, cadangan, baru = pyqtSignal(), pyqtSignal(), pyqtSignal()
 
     def __init__(self):
-        super().__init__(objectName="kartu")
-        self.setFixedWidth(356)
-        self.setMaximumHeight(320)
-        isi = QVBoxLayout(self)
-        isi.setContentsMargins(20, 16, 20, 16)
+        super().__init__()
+        isi = QHBoxLayout(self)
+        isi.setContentsMargins(0, 0, 0, 0)
         isi.setSpacing(8)
-        isi.addWidget(label("Punya kemajuan dari sebelumnya?", "tebal"))
-        isi.addWidget(label("Salin dari folder BelajarAlatUkur.exe yang lama, atau dari berkas "
-                            "cadangannya.", "redup"))
-        isi.addStretch()
-        self.tombol, atas = {}, QHBoxLayout()
-        atas.setSpacing(8)
-        for nama, sinyal in (("Pilih folder lama", self.folder), ("Pilih cadangan", self.cadangan),
-                             ("Mulai baru", self.baru)):
+        tanya = label("Punya kemajuan dari sebelumnya?", "redup")
+        tanya.setWordWrap(False)
+        isi.addWidget(tanya)
+        isi.addSpacing(6)
+        self.tombol = {}
+        for nama, sinyal, arti in (
+                ("Pilih folder lama", self.folder,
+                 "Salin dari folder BelajarAlatUkur.exe yang lama."),
+                ("Pilih cadangan", self.cadangan, "Salin dari berkas cadangannya."),
+                ("Mulai baru", self.baru, "Tutup tawaran ini.")):
             self.tombol[nama] = t = QPushButton(nama, objectName="kecil")
             t.setCursor(Qt.PointingHandCursor)
+            t.setToolTip(arti)
             t.clicked.connect(lambda _, sinyal=sinyal: sinyal.emit())
-            if nama != "Mulai baru":         # yang ini sebaris sendiri
-                atas.addWidget(t, 1)
-        isi.addLayout(atas)
-        isi.addWidget(self.tombol["Mulai baru"])
+            isi.addWidget(t)
         self.hide()
 
 
 class Beranda(QWidget):
-    buka = pyqtSignal(str, str)      # alat, lalu halamannya atau "" untuk melanjutkan
-    cari = pyqtSignal()
+    buka = pyqtSignal(str, str)          # alat, lalu halamannya atau "" untuk melanjutkan
+    pelajaran = pyqtSignal(str, int)     # alat, lalu nomor pelajaran atau proyeknya
 
     def __init__(self, alat):
         """alat: daftar (kunci, judul, uraian, fungsi pembaca ringkasan)"""
         super().__init__(objectName="halaman")
         self.setAttribute(Qt.WA_StyledBackground)
-        self.alat, self.kartu = alat, {}
-        self.ajakan, self.harian = None, ""
+        self.alat, self.semua, self.terpilih = alat, {}, alat[0][0]
+        self.pekan, self.tawaran = KegiatanPekan(), TawaranLama()
+        self.panggung = Panggung((self.pekan, self.tawaran))
+        self.panggung.buka.connect(lambda halaman: self.buka.emit(self.terpilih, halaman))
+        self.panggung.pelajaran.connect(lambda i: self.pelajaran.emit(self.terpilih, i))
+        self.pita = Pita([x[:2] for x in alat])
+        self.pita.dipilih.connect(self._tampilkan)
+        self.pita.buka.connect(lambda kunci: self.buka.emit(kunci, ""))
+        self.ubin = self.pita.ubin
         isi = QVBoxLayout(self)
-        isi.setContentsMargins(28, 24, 28, 24)
-        isi.setSpacing(16)
-        self.sorotan = Sorotan(lambda: self.buka.emit(self.ajakan.alat, self.ajakan.halaman),
-                               lambda: self.buka.emit(self.harian, "harian"), self.cari.emit)
-        self.pekan = KartuPekan()
-        self.tawaran = TawaranLama()
-        atas = QHBoxLayout()
-        atas.setSpacing(16)
-        atas.addWidget(self.sorotan, 1)
-        atas.addWidget(self.pekan)
-        atas.addWidget(self.tawaran)
-        isi.addLayout(atas, 2)
-        baris, kolom = QGridLayout(), 3 if len(alat) <= 6 else 4
-        baris.setSpacing(16)
-        for i, (kunci, judul, uraian, _) in enumerate(alat):
-            self.kartu[kunci] = k = KartuAlat(kunci, judul, uraian, kolom == 4)
-            k.buka.connect(lambda kunci=kunci: self.buka.emit(kunci, ""))
-            kedua = "kasus" if kunci == "lab" else "harian"
-            k.harian.connect(lambda kunci=kunci, kedua=kedua: self.buka.emit(kunci, kedua))
-            baris.addWidget(k, i // kolom, i % kolom)
-            baris.setColumnStretch(i % kolom, 1)
-        isi.addLayout(baris, 5)
-        isi.addStretch()                     # jendela yang sangat tinggi: sisanya di bawah
+        isi.setContentsMargins(0, 0, 0, 0)
+        isi.setSpacing(0)
+        isi.addWidget(self.panggung, 1)
+        isi.addWidget(self.pita)
+
+    def resizeEvent(self, kejadian):
+        super().resizeEvent(kejadian)
+        self.pekan.grafik.atur_ringkas(self.width() < 1150)
+        self.pita.setFixedHeight(min(max(round(self.height() * 0.265), 150), 260))
 
     def atur_gaya(self, ubah, gelap):
         """ubah: fungsi yang menyesuaikan warna lembar gayanya dengan tema."""
         self.setStyleSheet(lembar(ubah, gelap))
-        for k in self.kartu.values():
-            k.atur_gaya(gelap)
+        self.panggung.atur_gaya(gelap)
+        self.pita.atur_gaya(gelap)
         self.pekan.grafik.gelap = gelap
-        self.pekan.grafik.update()
+        self._warnai_pekan()
 
-    def atur_gerak(self, gelombang, halus):
-        """gelombang: ajakannya bergerak. halus: gambar kartu terangkat perlahan."""
-        self.sorotan.atur_gerak(gelombang)
-        for k in self.kartu.values():
-            k.halus = halus
+    def _warnai_pekan(self):
+        grafik = self.pekan.grafik
+        grafik.warna = WARNA[grafik.gelap][self.terpilih][1]
+        grafik.update()
+
+    def atur_gerak(self, berayun, halus):
+        """berayun: jarumnya naik perlahan. halus: gambar alat bergeser saat diganti."""
+        self.panggung.atur_gerak(berayun, halus)
+        for u in self.ubin.values():
+            u.halus = halus
+
+    def atur_gambar(self, kunci, citra):
+        self.ubin[kunci].atur_gambar(citra)
+        self.panggung.atur_gambar(kunci, citra)
 
     def tawarkan(self, ya):
         """Tawaran menyalin kemajuan lama, atau kegiatan pekan ini."""
@@ -123,12 +116,25 @@ class Beranda(QWidget):
         self.pekan.setVisible(not ya)
 
     def segarkan(self):
-        semua, nama = {}, {}
+        """Membaca lagi kemajuan semua alat, lalu menampilkan yang sebaiknya dilanjutkan."""
+        nama = {}
         for kunci, judul, _, baca in self.alat:
-            semua[kunci], nama[kunci] = {**baca(), "nama": judul}, judul
-            self.kartu[kunci].isi(semua[kunci])
-        self.ajakan = ajakan.utama(semua)
-        self.harian = ajakan.harian(semua, self.ajakan.alat)
-        self.sorotan.atur(ajakan.salam(), self.ajakan, self.harian and
-                          f"Latihan harian {nama[self.harian].lower()}", JEJAK[self.ajakan.alat])
-        self.pekan.isi({nama[k]: r["per_hari"] for k, r in semua.items()})
+            self.semua[kunci], nama[kunci] = {**baca(), "nama": judul}, judul
+            self.ubin[kunci].isi(self.semua[kunci])
+        self.pekan.isi({nama[k]: r["per_hari"] for k, r in self.semua.items()})
+        self.panggung.salam.setText(ajakan.salam())
+        self.pilih(ajakan.utama(self.semua).alat)
+
+    def pilih(self, kunci):
+        """Menampilkan alat ini di panggung."""
+        if self.ubin[kunci].isChecked():
+            self._tampilkan(kunci)           # isinya bisa sudah berubah
+        else:
+            self.ubin[kunci].setChecked(True)
+
+    def _tampilkan(self, kunci):
+        self.terpilih = kunci
+        nama, tipe = next(x[1:3] for x in self.alat if x[0] == kunci)
+        self.panggung.atur(kunci, nama, tipe, ajakan.untuk(kunci, self.semua[kunci]),
+                           self.semua[kunci])
+        self._warnai_pekan()

@@ -1,6 +1,7 @@
 """Menggambar DE-5000, kabel jepit TL-21, komponen, dan kotak komponennya.
 
-Letak panel dan isi layarnya diukur dari gambar di buku petunjuk DE-5000.
+Badannya ada di badan_lcr.py. Isi layarnya diukur dari gambar di buku petunjuk DE-5000, dan ukuran
+angkanya dari foto alat aslinya.
 """
 
 import math
@@ -10,38 +11,15 @@ from PyQt5.QtGui import (QColor, QFont, QFontMetricsF, QPainter, QPainterPath, Q
                          QPolygonF, QRadialGradient)
 
 import tema
+from badan_lcr import (BODI, JACK, LAYAR, SLOT, TOMBOL, UKURAN_TOMBOL, bodi,  # noqa: F401
+                       tombol)
 from de5000 import TOLERANSI
 from kuas import bayangan, bulat, gradasi, lingkaran, tekstur, tulis
 
 LEBAR, TINGGI = 930, 690
 
 
-def _x(x):
-    """Dari piksel gambar buku petunjuk ke satuan meja."""
-    return 36 + (x - 87) * 1.154
-
-
-def _y(y):
-    return 12 + (y - 107) * 1.149
-
-
-BODI = QRectF(36, 12, 330, 664)
-MUKA = QRectF(_x(118), _y(130), _x(343) - _x(118), _y(662) - _y(130))
-LAYAR = QRectF(_x(139), _y(158), _x(324) - _x(139), _y(286) - _y(158))
-_BATAS_KUNING = _y(300)
-_KOLOM = (_x(170), _x(231), _x(293))
-# Tombol: nama -> (x, y, tulisan di atasnya).
-TOMBOL = {"POWER": (_KOLOM[0], _y(334), "POWER")}
-for _baris, _isi in ((377, (("LCR", "LCR AUTO"), ("FREQ", "FREQ"), ("LAMPU", ""))),
-                     (420, (("SORTING", "SORTING"), ("PC", "PC ▲"), ("CAL", "CAL"))),
-                     (463, (("DQ", "D/Q/ESR/θ"), ("SETUP", "SETUP"), ("SERPAL", "SER/PAL"))),
-                     (507, (("ENTER", "ENTER"), ("REL", "REL %"), ("HOLD", "HOLD")))):
-    for _kx, (_nama, _tulis) in zip(_KOLOM, _isi):
-        TOMBOL[_nama] = (_kx, _y(_baris), _tulis)
-UKURAN_TOMBOL = (48, 25)
-SLOT = QRectF(_x(146), _y(553), _x(317) - _x(146), 11)
-JACK = {"GUARD": (_x(173), _y(620)), "-": (_x(231), _y(620)), "+": (_x(290), _y(620))}
-TL21 = QRectF(_x(200), SLOT.center().y() - 19, 138, 38)
+TL21 = QRectF(166, SLOT.center().y() - 19, 138, 38)
 
 PUSAT, SKALA = QPointF(652, 262), 1.3                    # komponen yang sedang diukur
 _UJUNG = 82, 66                                          # ujung kakinya dari pusat komponen
@@ -100,111 +78,25 @@ def _garis(warna, tebal):
     return QPen(QColor(warna), tebal, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
 
 
-# --- Badan alat ----------------------------------------------------------
-
-def bodi(p):
-    luar = bulat(BODI, 40)
-    bayangan(p, luar, 5, 12, 20, 130)
-    p.fillPath(luar, gradasi(BODI.left(), 0, BODI.right(), 0, "#4b5057", "#2f3338", "#33373d",
-                             "#1f2226"))
-    tekstur(p, luar, 0.5)
-    p.setPen(QPen(QColor(255, 255, 255, 34), 2))
-    p.setBrush(Qt.NoBrush)
-    p.drawPath(bulat(BODI.adjusted(5, 4, -5, -6), 36))
-    for s in (0, 1):                                     # lekukan pegangan di kedua sisinya
-        x = BODI.left() + 8 if s == 0 else BODI.right() - 15
-        for i in range(9):
-            p.fillPath(bulat(QRectF(x, 250 + i * 22, 7, 13), 3.5), QColor(0, 0, 0, 70))
-    muka = bulat(MUKA, 17)
-    p.fillPath(bulat(MUKA.adjusted(-4, -4, 4, 4), 20), QColor("#17191c"))
-    p.fillPath(muka, gradasi(0, MUKA.top(), 0, MUKA.bottom(), "#ffd22b", "#f7bf0c", "#efb200"))
-    atas = QPainterPath()
-    atas.addRect(QRectF(MUKA.left() - 5, MUKA.top() - 5, MUKA.width() + 10,
-                        _BATAS_KUNING - MUKA.top() + 5))
-    gelap = bulat(MUKA.adjusted(-1, -1, 1, 1), 18).intersected(atas)
-    p.fillPath(gelap, gradasi(0, MUKA.top(), 0, _BATAS_KUNING, "#3a3f45", "#23262a"))
-    _ket(p, MUKA.left() + 15, MUKA.top() + 21, "DER EE", 14, "#f2f4f5", tebal=True)
-    _ket(p, MUKA.right() - 14, MUKA.top() + 21, "LCR METER DE-5000", 11, "#f2f4f5", "kanan", True)
-    p.fillPath(bulat(LAYAR.adjusted(-7, -6, 7, 6), 8), QColor("#0f1113"))
-    for nama, (x, y, isi) in TOMBOL.items():
-        if isi:
-            tulis(p, x, y - 21, isi, 11.5, "#1c1d1f", True, 62 if nama == "DQ" else None)
-    x, y, _ = TOMBOL["LAMPU"]
-    p.setPen(_garis("#1c1d1f", 1.6))
-    for i in range(8):
-        a = i * math.pi / 4
-        p.drawLine(QPointF(x + 4.2 * math.cos(a), y - 21 + 4.2 * math.sin(a)),
-                   QPointF(x + 7 * math.cos(a), y - 21 + 7 * math.sin(a)))
-    p.fillPath(lingkaran(QPointF(x, y - 21), 2.6), QColor("#1c1d1f"))
-    lebar, _ = UKURAN_TOMBOL
-    for nama, arah in (("DQ", (-1, 0)), ("SERPAL", (1, 0)), ("REL", (0, 1))):
-        x, y, _ = TOMBOL[nama]
-        cx, cy = x + arah[0] * (lebar / 2 + 9), y + arah[1] * 21
-        dx, dy = arah
-        p.setPen(Qt.NoPen)
-        p.setBrush(QColor("#1c1d1f"))
-        p.drawPolygon(QPolygonF([QPointF(cx + 5 * dx, cy + 5 * dy),
-                                 QPointF(cx - 3 * dx + 5 * dy, cy - 3 * dy + 5 * dx),
-                                 QPointF(cx - 3 * dx - 5 * dy, cy - 3 * dy - 5 * dx)]))
-    for x, isi in ((JACK["GUARD"][0], "GUARD"), (JACK["-"][0], "−"), (JACK["+"][0], "+")):
-        tulis(p, x, _y(545), isi, 11.5 if isi == "GUARD" else 17, "#1c1d1f", True)
-        tulis(p, x, _y(646), isi, 11.5 if isi == "GUARD" else 17, "#1c1d1f", True)
-    p.fillPath(bulat(SLOT, 3), QColor("#15171a"))
-    for i in range(3):
-        kotak = QRectF(SLOT.left() + 5 + i * (SLOT.width() - 4) / 3, SLOT.top() + 3.5,
-                       (SLOT.width() - 34) / 3, 4)
-        p.fillPath(bulat(kotak, 2), gradasi(0, kotak.top(), 0, kotak.bottom(), "#6d747b", "#3c4147"))
-    x = _x(149)
-    p.setPen(_garis("#1c1d1f", 1.5))
-    p.setBrush(Qt.NoBrush)
-    p.drawPolygon(QPolygonF([QPointF(x - 8, _y(587)), QPointF(x + 8, _y(587)), QPointF(x, _y(574))]))
-    tulis(p, x, _y(583), "!", 10, "#1c1d1f", True)
-    _ket(p, x + 13, _y(585), "Discharge Capacitor Before Test", 10.5, "#1c1d1f", tebal=True)
-    for nama, (x, y) in JACK.items():
-        c = QPointF(x, y)
-        bayangan(p, lingkaran(c, 19), 1, 2, 4, 110)
-        p.fillPath(lingkaran(c, 19), QColor("#1b1d20"))
-        p.fillPath(lingkaran(c, 14.5), gradasi(x - 12, y - 12, x + 12, y + 12,
-                                               *(("#ef5350", "#a51f1f") if nama == "+" else
-                                                 ("#4a5058", "#17191c"))))
-        p.fillPath(lingkaran(c, 7.5), QColor("#0a0b0c"))
-        p.setPen(QPen(QColor("#b9a24a"), 1.6))
-        p.setBrush(Qt.NoBrush)
-        p.drawEllipse(c, 6, 6)
-
-
-def tombol(p, nama, ditekan=False):
-    kotak = letak_bagian(nama)
-    if ditekan:
-        kotak = kotak.adjusted(1, 1.5, -1, 0.5)
-    jalur = bulat(kotak, 6)
-    p.fillPath(bulat(kotak.adjusted(-2.5, -2.5, 2.5, 3), 8), QColor(30, 26, 8, 120))
-    warna = (("#ff8a50", "#ee5a24", "#c8410f") if nama == "POWER" else
-             ("#a9aeb3", "#8c9298", "#6c7278"))
-    p.fillPath(jalur, gradasi(0, kotak.top(), 0, kotak.bottom(),
-                              *(warna[::-1] if ditekan else warna)))
-    p.setPen(QPen(QColor(255, 255, 255, 90), 1.2))
-    p.drawLine(QPointF(kotak.left() + 6, kotak.top() + 1.6),
-               QPointF(kotak.right() - 6, kotak.top() + 1.6))
-
+# --- Penunjuk ------------------------------------------------------------
 
 def penunjuk(p, nama):
     p.setBrush(Qt.NoBrush)
     p.setPen(QPen(QColor("#e53935"), 4))
-    p.drawPath(bulat(letak_bagian(nama).adjusted(-4, -4, 4, 4), 9))
+    p.drawPath(bulat(letak_bagian(nama).adjusted(-2, -2, 2, 2), 9))
 
 
 # --- Layar ---------------------------------------------------------------
 
-_RUAS = {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd",
+RUAS = {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd",
          "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abfgcd", "O": "abcdef", "L": "fed",
          "-": "g", "P": "abefg", "E": "adefg", "n": "ceg", "S": "afgcd", "r": "eg", "t": "defg",
          "A": "abcefg", "F": "aefg", "I": "ef", " ": ""}
 
 
-def _bentuk_ruas(l, t, tebal):
+def bentuk_ruas(l, t, tebal):
     """{ruas: bentuknya} untuk satu angka dengan sudut kiri atas di (0, 0)."""
-    k, s = tebal / 2, 0.8
+    k, s = tebal / 2, 0.5
 
     def datar(y):
         return QPolygonF([QPointF(k + s, y), QPointF(tebal + s, y - k), QPointF(l - tebal - s, y - k),
@@ -222,8 +114,8 @@ def _bentuk_ruas(l, t, tebal):
 
 # Layar digambar dalam ukuran gambar di buku petunjuk: 272 x 184.
 LCD = (272.0, 184.0)
-_BESAR = (_bentuk_ruas(28, 72, 7.6), 28, 72, 36.4)       # bentuk, lebar, tinggi, jarak
-_KECIL = (_bentuk_ruas(22, 51, 5.8), 22, 51, 28.4)
+_BESAR = (bentuk_ruas(33, 75, 8.6), 33, 75, 40.2)       # bentuk, lebar, tinggi, jarak
+_KECIL = (bentuk_ruas(24.5, 57, 6.6), 24.5, 57, 30)
 
 
 def _angka(p, isi, ukuran, kanan, y):
@@ -244,7 +136,7 @@ def _angka(p, isi, ukuran, kanan, y):
         if titik:
             p.drawEllipse(QPointF(lebar + (jarak - lebar) / 2, tinggi - 2.6), 2.9, 2.9)
             titik = False
-        for r in _RUAS[huruf]:
+        for r in RUAS[huruf]:
             p.drawPolygon(bentuk[r])
         p.restore()
         x -= jarak - lebar
@@ -258,7 +150,7 @@ def isi_layar(p, alat, bacaan, lulus=None, semua=False):
     p.save()
     jalur = bulat(LAYAR, 4)
     p.fillPath(jalur, gradasi(0, LAYAR.top(), 0, LAYAR.bottom(),
-                              *(("#bfeccf", "#93d7ae") if terang else ("#c3cab9", "#a9b19f"))))
+                              *(("#66acba", "#4c91a1") if terang else ("#c3cab9", "#a9b19f"))))
     p.setClipPath(jalur, Qt.IntersectClip)
     p.translate(LAYAR.topLeft())
     p.scale(LAYAR.width() / LCD[0], LAYAR.height() / LCD[1])
@@ -308,7 +200,7 @@ def _tanda(p, alat, b, lulus, semua):
     # Tengah atas: HOLD, Cal, APO, dan arti layar kedua.
     t(73, 14, "HOLD", 11, alat.tahan is not None)
     t(73, 26, "Cal", 11, cal)
-    t(91, 26, "APO", 9, not cal)
+    t(84, 26, "APO", 9, not cal)
     if semua:
         for y, isi in ((40, "ESR"), (51, "RP"), (64, "DQθ")):
             t(80, y, isi, 12)

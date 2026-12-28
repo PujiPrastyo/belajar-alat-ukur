@@ -3,6 +3,7 @@
 import re
 
 aktif = False                      # True selama tema gelap dipakai
+skala = 1.0                        # ukuran tulisan panel, diatur aplikasi gabungan
 awal = None                        # tema dari aplikasi gabungan; None: memakai setelan sendiri
 
 # Warna gaya terang -> gelap. Latar dan tulisan dipisah karena satu warna bisa dipakai keduanya.
@@ -44,8 +45,11 @@ QToolTip { background: #333d46; color: #e7ecef; border: 1px solid #4c5963; }
 _WARNA = r"#[0-9a-fA-F]{6}|\bwhite\b"
 
 
-def gaya(teks):
-    """Lembar gaya Qt sesuai tema yang dipakai."""
+def gaya(teks, ukuran=None):
+    """Lembar gaya Qt sesuai tema dan ukuran tulisan yang dipakai."""
+    kali = ukuran or skala
+    if kali != 1:
+        teks = re.sub(r"font-size:\s*(\d+)px", lambda m: f"font-size: {round(int(m[1]) * kali)}px", teks)
     if not aktif:
         return teks
 

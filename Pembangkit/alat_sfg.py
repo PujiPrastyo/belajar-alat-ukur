@@ -1,10 +1,11 @@
 """Meja berisi SFG-2110 dan GDS-1022 yang tersambung kabel BNC. Semuanya bisa dioperasikan."""
 
-from PyQt5.QtCore import QPointF, Qt
+from PyQt5.QtCore import QPointF, QRectF, Qt
 from PyQt5.QtWidgets import QToolTip
 
 import gambar_sfg as gs
 from alat import Osiloskop
+from papan_ketik import Bagian
 from sfg import GERBANG, Meja, Sfg
 
 KECIL = ("ampl", "offset", "cmos", "span", "waktu")     # kenop yang bisa ditarik
@@ -146,6 +147,22 @@ class MejaSfg(Osiloskop):
     def kenop_sfg_di(self, titik):
         return next((n for n, (x, y, r) in gs.KENOP.items()
                      if self._dekat(titik, x, y, r + 5)), None)
+
+    def bagian_ketik(self):
+        kenop = {"edit": "kenop EDIT", "cmos": "kenop TTL/CMOS", "offset": "kenop OFFSET",
+                 "ampl": "kenop AMPL", "span": "kenop SWEEP SPAN", "waktu": "kenop SWEEP TIME"}
+        tombol = {"KIRI": "SFG ◀", "KANAN": "SFG ▶"}
+        return (super().bagian_ketik()
+                + [Bagian(tombol.get(n, f"SFG {n}"), self._kotak_tombol(n))
+                   for n in (*gs.TOMBOL, "WAVE", "POWER")]
+                + [Bagian(isi, gs.letak_bagian(n), True) for n, isi in kenop.items()])
+
+    @staticmethod
+    def _kotak_tombol(nama):
+        if nama in ("KIRI", "KANAN"):
+            x, y = gs.TOMBOL[nama][:2]
+            return QRectF(x - 16, y - 11, 32, 22)
+        return gs.letak_bagian(nama)
 
     def bagian_di(self, titik):
         """Kunci di BAGIAN untuk latihan mengenal panel."""

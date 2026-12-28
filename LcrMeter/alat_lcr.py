@@ -11,6 +11,7 @@ from PyQt5.QtWidgets import QWidget
 import gambar
 import gambar_lcr as gl
 from de5000 import TAHAN_CAL, De5000
+from papan_ketik import Bagian, PapanKetik
 from perbesaran import Perbesaran
 
 JARAK_TEMPEL = 26
@@ -45,6 +46,7 @@ class MejaLcr(QWidget):
         self._besar, self._percik, self._animasi = False, 0.0, {}
         self._belakang = self._panel = None
         self._skala, self._geser = 1.0, QPointF()
+        self.papan_ketik = PapanKetik(self)
         self.lensa = Perbesaran(self, gl.LEBAR, gl.TINGGI)
         self._cal = QTimer(self, singleShot=True, interval=round(TAHAN_CAL * 1000))
         self._cal.timeout.connect(self._mulai_cal)
@@ -344,6 +346,13 @@ class MejaLcr(QWidget):
     def tombol_di(self, titik):
         return next((n for n in gl.TOMBOL
                      if gl.letak_bagian(n).adjusted(-5, -5, 5, 5).contains(titik)), None)
+
+    def bagian_ketik(self):
+        """Bagian yang bisa dipilih dengan papan ketik, lihat papan_ketik.py."""
+        hasil = [Bagian(isi or "lampu", gl.letak_bagian(n)) for n, (_, _, isi) in gl.TOMBOL.items()]
+        hasil.append(Bagian("Layar", gl.LAYAR))
+        hasil += [Bagian(gl.TULISAN_PIL[n], kotak) for n, kotak in gl.PIL.items()]
+        return hasil + [Bagian(k.nama, gl.rak_di(i)) for i, k in enumerate(self.rak_tampak)]
 
     def bagian_di(self, titik):
         """Kunci di BAGIAN untuk latihan mengenal panel."""

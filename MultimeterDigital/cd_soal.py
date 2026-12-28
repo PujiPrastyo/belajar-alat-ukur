@@ -9,6 +9,7 @@ import meter
 from cd800a import BATAS, NAMA, Batas
 from cd_pelajaran import TEORI
 from kemajuan import Kemajuan
+from pelajaran import asli
 
 KATEGORI = {"DCV": "Ukur tegangan DC", "ACV": "Ukur tegangan AC", "OHM": "Ukur hambatan",
             "CAP": "Ukur kapasitor", "DCA": "Ukur arus", "HZ": "Frekuensi dan duty cycle",
@@ -118,7 +119,7 @@ class Soal:
     def kunci(self):
         """Penanda untuk diulang di hari lain. Kosong jika tidak bisa diulang."""
         if self.jenis == "teori":
-            return f"teori|{self.isi.tanya}"
+            return f"teori|{asli(self.isi.tanya)}"
         if self.jenis in ("satuan", "teliti"):
             b = self.isi.batas
             return f"{self.jenis}|{b.fungsi}|{BATAS[b.fungsi].index(b)}|{self.isi.nilai:.9g}"
@@ -177,7 +178,7 @@ def dari_kunci(kunci):
     """Kebalikan Soal.kunci. None jika soalnya sudah tidak ada."""
     jenis, _, sisa = kunci.partition("|")
     if jenis == "teori":
-        return next((Soal("teori", t) for t in TEORI if t.tanya == sisa), None)
+        return next((Soal("teori", t) for t in TEORI if asli(t.tanya) == sisa), None)
     try:
         fungsi, nomor, nilai = sisa.split("|")
         return Soal(jenis, Tampilan(BATAS[fungsi][int(nomor)], float(nilai)))

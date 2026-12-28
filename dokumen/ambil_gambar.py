@@ -97,11 +97,11 @@ def beranda(s):
     for nama, gelap in (("beranda-terang", False), ("beranda-gelap", True)):
         s.w.atur_tema(gelap)
         s.w.pilih("beranda")
-        batas = 100                          # gambar alat di kartunya dibuat satu per satu
-        while batas and any(k.gambar.peta is None for k in s.w.beranda.kartu.values()):
+        batas = 100                          # gambar alatnya dibuat satu per satu
+        while batas and any(u.citra is None for u in s.w.beranda.ubin.values()):
             QTest.qWait(100)
             batas -= 1
-        s.potret(nama, 300)
+        s.potret(nama, 1500)          # jarumnya sudah diam
 
 
 def multimeter(s):

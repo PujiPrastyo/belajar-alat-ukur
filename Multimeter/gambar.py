@@ -13,7 +13,6 @@ from PyQt5.QtGui import (QColor, QFont, QImage, QLinearGradient, QPainter, QPain
                          QPen, QPixmap, QPolygonF, QRadialGradient, QTransform)
 
 import meter
-import soal
 import tema
 
 LEBAR, TINGGI = 930, 690
@@ -582,6 +581,14 @@ BAGIAN = {
     "OFF": ("posisi OFF", QRectF(304, 526, 46, 28)),
 }
 
+# Tulisan di materi pelajaran yang menunjuk ke bagiannya.
+ISTILAH = {
+    "sakelar pemilih": "sakelar", "papan skala": "papan", "0Ω ADJ": "adj", "sekrup kecil": "sekrup",
+    "sekrup pengatur nol": "sekrup", "probe merah": "merah", "probe hitam": "hitam", "DCV": "DCV",
+    "ACV": "ACV", "DCA": "DCA", "OFF": "OFF", "posisi Ω": "OHM", "batas Ω": "OHM", "skala Ω": "papan",
+    "angka di sakelar": "sakelar", "kaca pembesar": "papan",
+}
+
 
 def penunjuk(p, bagian):
     """Bingkai kuning di sekeliling sebuah bagian alat."""
@@ -732,17 +739,17 @@ def probe(p, warna, x, y, sudut):
     p.restore()
 
 
-def ekor_probe(x, y, sudut):
+def ekor_probe(x, y, sudut, panjang=PANJANG_PROBE):
     a = math.radians(sudut)
-    return QPointF(x - PANJANG_PROBE * math.sin(a), y + PANJANG_PROBE * math.cos(a))
+    return QPointF(x - panjang * math.sin(a), y + panjang * math.cos(a))
 
 
-def kabel(p, warna, pose, simpan):
+def kabel(p, warna, pose, simpan, dasar=630, panjang=PANJANG_PROBE):
     """Kabel lentur dari dasar laci ke ekor probe."""
     x, y, sudut = pose
     keluar = max(0.0, min(1.0, (x - simpan[0]) / 90))  # 0 = probe masih di laci
-    pangkal = QPointF(simpan[0], 630)
-    ekor = ekor_probe(x, y, sudut)
+    pangkal = QPointF(simpan[0], dasar)
+    ekor = ekor_probe(x, y, sudut, panjang)
     a = math.radians(sudut)
     jalur = QPainterPath(pangkal)
     jalur.cubicTo(QPointF(pangkal.x() + 14 + 40 * keluar, pangkal.y() - 45 + 88 * keluar),

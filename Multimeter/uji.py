@@ -1,11 +1,14 @@
 """Uji logika. Jalankan dengan: python uji.py"""
 
 import random
+import sys
 import tempfile
 import unittest
 from datetime import date, timedelta
 from math import inf
 from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parent.parent / "Osiloskop"))   # lembar kerjanya
 
 import benda
 import catatan

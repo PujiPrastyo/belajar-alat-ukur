@@ -1,8 +1,8 @@
-"""Pembaca protokol UART, I²C, dan SPI. Nama pilihan dan tulisannya mengikuti decoder sigrok."""
+"""Pembaca protokol UART, I²C, SPI, 1-Wire, dan PWM. Pilihan dan tulisannya mengikuti decoder sigrok."""
 
 from dataclasses import dataclass
 
-NAMA = {"uart": "UART", "i2c": "I²C", "spi": "SPI"}
+NAMA = {"uart": "UART", "i2c": "I²C", "spi": "SPI", "onewire": "1-Wire", "pwm": "PWM"}
 BAUD = (300, 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600)
 # Kanal: (kunci, tulisan, wajib). Pilihan: (kunci, tulisan, nilai awal, nilai yang ada).
 KANAL = {
@@ -10,6 +10,8 @@ KANAL = {
     "i2c": (("scl", "SCL (Serial clock line) *", True), ("sda", "SDA (Serial data line) *", True)),
     "spi": (("clk", "CLK (Clock) *", True), ("miso", "MISO (Master in, slave out)", False),
             ("mosi", "MOSI (Master out, slave in)", False), ("cs", "CS# (Chip-select)", False)),
+    "onewire": (("owr", "OWR (1-Wire signal line) *", True),),
+    "pwm": (("data", "Data (Data line) *", True),),
 }
 PILIHAN = {
     "uart": (("baud", "Baud rate", 115200, BAUD), ("bit", "Data bits", 8, (5, 6, 7, 8, 9)),
@@ -21,7 +23,12 @@ PILIHAN = {
     "spi": (("cs_aktif", "CS# polarity", "active-low", ("active-low", "active-high")),
             ("cpol", "Clock polarity", 0, (0, 1)), ("cpha", "Clock phase", 0, (0, 1)),
             ("urut", "Bit order", "msb-first", ("msb-first", "lsb-first"))),
+    "onewire": (),
+    "pwm": (("polaritas", "Polarity", "active-high", ("active-low", "active-high")),),
 }
+# Perintah pertama setelah reset, dan banyaknya byte alamat ROM sesudahnya.
+PERINTAH_ROM = {0x33: ("Read ROM", 8), 0x55: ("Match ROM", 8), 0xCC: ("Skip ROM", 0),
+                0xF0: ("Search ROM", 0), 0xEC: ("Alarm search", 0)}
 
 
 @dataclass(frozen=True)
@@ -51,7 +58,7 @@ class Pembaca:
         k = self.kanal
         if any(k[n] is None for n, _, wajib in KANAL[self.jenis] if wajib):
             return False
-        return self.jenis == "i2c" or any(k[n] is not None for n in (
+        return self.jenis in ("i2c", "onewire", "pwm") or any(k[n] is not None for n in (
             ("rx", "tx") if self.jenis == "uart" else ("miso", "mosi")))
 
     def baca(self, rekaman):
@@ -64,7 +71,8 @@ class Pembaca:
                 if n in kanal:
                     self.baris += _uart(rekaman, kanal[n], self.pilihan, n.upper())
         else:
-            self.baris = {"i2c": _i2c, "spi": _spi}[self.jenis](rekaman, kanal, self.pilihan)
+            self.baris = {"i2c": _i2c, "spi": _spi, "onewire": _onewire,
+                          "pwm": _pwm}[self.jenis](rekaman, kanal, self.pilihan)
 
     def tanda(self, *jenis):
         """Semua tanda dari jenis ini, dari semua baris."""
@@ -215,3 +223,69 @@ def _spi(r, kanal, o):
     for n, (bit, data) in hasil.items():
         baris += [(f"{n.upper()} bits", bit), (f"{n.upper()} data", data)]
     return baris + ([("Other", lain)] if lain else [])
+
+
+# --- 1-Wire --------------------------------------------------------------
+
+def _onewire(r, kanal, _):
+    """Kecepatan biasa: reset 480 µs, lalu satu bit setiap 60 sampai 120 µs."""
+    k, us = kanal["owr"], r.laju / 1e6
+    turun = [i for i in k.tepi if not k.nilai(i)]
+    naik = [i for i in k.tepi if k.nilai(i)]
+    bit, data = [], []
+    kumpul, sisa, perintah, hadir = [], 0, False, False
+    for i in turun:
+        akhir = next((j for j in naik if j > i), None)
+        if akhir is None:
+            break
+        rendah = (akhir - i) / us
+        if rendah >= 480 * 0.98:             # satu cuplikan boleh meleset
+            data.append(Tanda(i, akhir, "start", ("Reset", "R")))
+            kumpul, sisa, perintah, hadir = [], 0, False, True
+            continue
+        if hadir:
+            data.append(Tanda(i, akhir, "ack", ("Presence: true", "P")))
+            hadir, perintah = False, True
+            continue
+        if not data:
+            continue                         # rekamannya mulai di tengah percakapan
+        x = 1 if rendah < 30 else 0
+        kumpul.append((i, x))
+        bit.append(Tanda(i, i + 60 * us, "bit", (str(x),), x))
+        if len(kumpul) < 8:
+            continue
+        nilai, dari, sampai = sum(x << n for n, (_, x) in enumerate(kumpul)), kumpul[0][0], i + 60 * us
+        kumpul = []
+        if perintah:
+            nama, sisa = PERINTAH_ROM.get(nilai, ("unrecognized", 0))
+            data.append(Tanda(dari, sampai, "alamat", (
+                f"ROM command: 0x{nilai:02X} '{nama}'", f"ROM: {nilai:02X}", f"{nilai:02X}"), nilai))
+            perintah = False
+        elif sisa:
+            sisa -= 1
+            data.append(Tanda(dari, sampai, "alamat", (f"ROM: 0x{nilai:02X}", f"{nilai:02X}"), nilai))
+        else:
+            data.append(Tanda(dari, sampai, "data", (f"Data: 0x{nilai:02X}", f"{nilai:02X}"), nilai))
+    return [("Bits", bit), ("1-Wire", data)]
+
+
+# --- PWM -----------------------------------------------------------------
+
+def _waktu(detik):
+    for kali, satuan in ((1, "s"), (1e3, "ms"), (1e6, "µs")):
+        if detik * kali >= 1:
+            return f"{detik * kali:.1f} {satuan}"
+    return f"{detik * 1e9:.1f} ns"
+
+
+def _pwm(r, kanal, o):
+    k, aktif = kanal["data"], o["polaritas"] == "active-high"
+    mulai = [i for i in k.tepi if bool(k.nilai(i)) == aktif]
+    henti = [i for i in k.tepi if bool(k.nilai(i)) != aktif]
+    duty, periode = [], []
+    for a, b in zip(mulai, mulai[1:]):
+        c = next((i for i in henti if a < i <= b), b)
+        x = 100 * (c - a) / (b - a)
+        duty.append(Tanda(a, b, "data", (f"{x:.6f}%", f"{x:.0f}%"), x))
+        periode.append(Tanda(a, b, "bit", (_waktu((b - a) / r.laju),), (b - a) / r.laju))
+    return [("Duty cycle", duty), ("Period", periode)]

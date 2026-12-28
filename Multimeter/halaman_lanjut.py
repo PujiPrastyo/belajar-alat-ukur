@@ -11,10 +11,12 @@ import harian
 import kasus
 import meter
 import misi
+import mm_lembar
 import pelajaran
 import soal
 from halaman import GAWAT, Halaman, HalamanUkur, pesan_bacaan
 from halaman_belajar import SesiSoal
+from halaman_lembar import HalamanLembarAlat
 from ukur import adj_pas, ukur
 from widget import Daftar, PilihanGanda, TombolProbe, Umpan, label, tombol
 
@@ -342,7 +344,10 @@ class HalamanKasus(HalamanUkur):
         self.jeda.stop()
 
     def kasus_baru(self):
-        self.kasus = random.choice([k for k in kasus.DAFTAR if k is not self.kasus])
+        self.mulai(random.choice([k for k in kasus.DAFTAR if k is not self.kasus]))
+
+    def mulai(self, k):
+        self.kasus = k
         self.benda = self.kasus.kelas(random.choice(list(self.kasus.tindakan)))
         self._siapkan()
 
@@ -694,3 +699,29 @@ class HalamanDigital(Halaman):
         self.umpan.tampilkan("tepat" if benar else "salah", f"{awalan} {self.teori.alasan}")
         self.tombol.setText("Soal berikutnya")
         self.hasil.emit(benar)
+
+
+# --- Lembar kerja alat asli ----------------------------------------------
+
+class LembarMultimeter(HalamanLembarAlat):
+    DAFTAR, ALAT = mm_lembar.DAFTAR, "YX360TRF"
+    # Contoh di simulator: bendanya, lalu batas ukurnya.
+    CONTOH = {"baterai": (lambda: bnd.Sumber("AA", 1.56, tertulis=1.5), meter.DCV[2]),
+              "resistor": (lambda: bnd.Resistor(1000), meter.OHM[2]),
+              "arus": (lambda: bnd.Arus(7.0e-3), meter.DCA[2]),
+              "beban": (lambda: bnd.PembagiUji(100e3), meter.DCV[3])}
+
+    def _bebaskan(self):
+        """Alat analog disiapkan seluruhnya oleh _pasang()."""
+
+    def _pasang(self, lembar):
+        a = self.alat
+        a.sorot(None)
+        if lembar is None:
+            a.putar(meter.INDEKS_OFF)
+            a.pasang(None)
+            return
+        buat, batas = self.CONTOH[lembar.kunci]
+        a.pasang(buat())
+        a.putar_ke(batas)
+        a.tempel()

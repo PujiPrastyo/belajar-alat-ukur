@@ -8,6 +8,7 @@ from PyQt5.QtGui import QColor, QPainter, QPainterPath, QPen, QPixmap
 import cd_lab
 import yx360 as yx
 from gambar import METER, bayangan, bulat, gradasi, lingkaran, teks, tekstur
+from gambar_lcr import RUAS, bentuk_ruas
 from gambar_papan import KOLOM, REL, letak
 from rangkaian import LUBANG
 
@@ -99,48 +100,54 @@ def _tanda_skala(meter, bacaan):
              "" if i % 10 else f"{penuh * i / 50:.4g}".replace(".", ",")) for i in range(51)], isi
 
 
-_RUAS = {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd",
-         "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abfgcd", "O": "abcdef", "L": "fed", "-": "g"}
+_ANGKA = bentuk_ruas(35, 68, 7.4)
 
 
-def _angka_layar(p, kanan, atas, isi, lebar=34, tinggi=62):
+def _angka_layar(p, kanan, atas, isi):
     """Angka tujuh ruas, rata kanan."""
-    s, m, t = 4, atas + tinggi / 2, atas + tinggi
     x, titik = kanan, False
-    p.setPen(QPen(QColor("#14181a"), 7, Qt.SolidLine, Qt.FlatCap))
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor("#15181b"))
     for huruf in reversed(isi):
         if huruf == ".":
             titik = True
             continue
-        x -= lebar
-        ruas = {"a": (x + s, atas, x + lebar - s, atas), "g": (x + s, m, x + lebar - s, m),
-                "d": (x + s, t, x + lebar - s, t), "f": (x, atas + s, x, m - s),
-                "e": (x, m + s, x, t - s), "b": (x + lebar, atas + s, x + lebar, m - s),
-                "c": (x + lebar, m + s, x + lebar, t - s)}
-        for r in _RUAS[huruf]:
-            p.drawLine(QPointF(*ruas[r][:2]), QPointF(*ruas[r][2:]))
-        if titik:
-            p.fillRect(QRectF(x + lebar + 5, t - 4, 8, 8), QColor("#14181a"))
+        x -= 35
+        p.save()
+        p.translate(x, atas)
+        p.shear(-0.07, 0)
+        for r in RUAS[huruf]:
+            p.drawPolygon(_ANGKA[r])
+        if titik:                            # titiknya di kanan bawah angka ini
+            p.drawEllipse(QPointF(40.5, 65), 3.4, 3.4)
             titik = False
-        x -= 18
+        p.restore()
+        x -= 11
 
 
 def cd800a(p, meter, bacaan):
     """Multimeter digital yang menggantikan yx360(), dengan tempat dan tombol pilihan yang sama."""
-    jalur = bulat(METER, 14)
+    jalur = bulat(METER, 14)                 # pelindung abu-abunya, lalu badan yang bertekstur
     bayangan(p, jalur, 5, 9, 14, 110)
-    p.fillPath(jalur, gradasi(METER.left(), METER.top(), METER.right(), METER.bottom(), "#6a6f77",
-                              "#464a52", "#2f3238"))
-    tekstur(p, jalur, 0.6)
+    p.fillPath(jalur, gradasi(METER.left(), METER.top(), METER.right(), METER.bottom(), "#b3b6b7",
+                              "#7f8386", "#5b5f62"))
+    badan = bulat(METER.adjusted(5, 4, -5, -4), 11)
+    p.fillPath(badan, gradasi(METER.left(), METER.top(), METER.right(), METER.bottom(), "#59616c",
+                              "#454c56", "#30353d"))
+    tekstur(p, badan, 0.8)
     p.setBrush(Qt.NoBrush)
-    p.setPen(QPen(QColor("#b98a2e"), 2.5))
+    p.setPen(QPen(QColor("#c8953c"), 2.5))
     p.drawRoundedRect(METER.adjusted(11, 11, -11, -60), 8, 8)
-    teks(p, METER.left() + 52, METER.top() + 26, "CD800a", 15, "#eef0f1", tebal=True)
-    layar = METER.adjusted(20, 40, -20, -70)
-    p.fillPath(bulat(layar, 6), gradasi(0, layar.top(), 0, layar.bottom(), "#b9bdae", "#9ea294"))
+    teks(p, METER.left() + 50, METER.top() + 25, "CD800a", 14, "#e6e9ec")
+    teks(p, METER.right() - 55, METER.top() + 26, "4000  Count", 11, "#e6e9ec")
+    layar = METER.adjusted(20, 38, -20, -68)
+    p.fillPath(bulat(layar.adjusted(-3, -3, 3, 5), 7), gradasi(0, layar.top(), 0, layar.bottom() + 5,
+                                                              "#2f353d", "#4b525d", "#969fae"))
+    p.fillPath(bulat(layar, 5), gradasi(layar.left(), layar.top(), layar.right(), layar.bottom(),
+                                        "#8f9786", "#9aa291", "#8b9382"))
     if meter.titik["merah"] or meter.titik["hitam"] or bacaan.kode != "lepas":
         angka, satuan = cd_lab.tulis_layar(meter.mode, bacaan)
-        _angka_layar(p, layar.right() - 62, layar.top() + 25, angka)
+        _angka_layar(p, layar.right() - 54, layar.top() + 27, angka)
         teks(p, layar.right() - 28, layar.bottom() - 18, satuan, 20, "#14181a", tebal=True)
     teks(p, layar.left() + 34, layar.top() + 14, {"DCV": "AUTO  DC", "ACV": "AUTO  AC", "DCA": "AUTO  DC",
          "OHM": "AUTO", "DIODA": "DIODA", "BUNYI": "•)))"}[meter.mode], 12, "#14181a", tebal=True)

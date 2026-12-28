@@ -1,4 +1,4 @@
-"""Gambar kecil alat aslinya untuk kartu di beranda, digambar oleh kode tiap alat sendiri."""
+"""Gambar alat aslinya untuk beranda, digambar oleh kode tiap alat sendiri."""
 
 import sys
 from pathlib import Path
@@ -6,8 +6,7 @@ from pathlib import Path
 from PyQt5.QtCore import QRectF, Qt
 from PyQt5.QtGui import QImage, QPainter
 
-
-LEBAR, TINGGI = 520, 560      # paling besar, cukup untuk layar berkerapatan ganda
+LEBAR, TINGGI = 860, 800      # paling besar di panggung, cukup untuk layar 1920 x 1080
 KUNCI = ("multimeter", "digital", "lcr", "osiloskop", "logika", "pembangkit", "catudaya", "lab")
 _INGAT = {}
 
@@ -77,7 +76,7 @@ def buat(kunci, ambil):
     """QImage tembus pandang berisi alatnya. ambil: pemuat modul alat itu."""
     ruang, gambar = {
         "multimeter": lambda: (ambil("gambar").BODI, lambda p: _multimeter(p, ambil)),
-        "digital": lambda: (ambil("gambar_cd").BODI,
+        "digital": lambda: (ambil("gambar_cd").RUANG,
                             lambda p: ambil("cd_ringkasan").gambar_alat(p)),
         "lcr": lambda: (ambil("gambar_lcr").BODI,
                         lambda p: ambil("lcr_ringkasan").gambar_alat(p, kabel=False)),
@@ -90,9 +89,8 @@ def buat(kunci, ambil):
                              lambda p: ambil("psu_ringkasan").gambar_alat(p)),
         "lab": lambda: (ambil("gambar_papan").PAPAN, lambda p: _papan(p, ambil)),
     }[kunci]()
-    ruang = QRectF(ruang).adjusted(-14, -10, 22, 26)             # termasuk bayangannya
-    lebar = LEBAR * (1.6 if kunci == "lab" else 1)               # papannya ditampilkan dari dekat
-    skala = min(lebar / ruang.width(), TINGGI / ruang.height())
+    ruang = QRectF(ruang).adjusted(-20, -12, 46, 26)             # termasuk bayangannya
+    skala = min(LEBAR / ruang.width(), TINGGI / ruang.height())
     citra = QImage(round(ruang.width() * skala), round(ruang.height() * skala),
                    QImage.Format_ARGB32_Premultiplied)
     citra.fill(Qt.transparent)

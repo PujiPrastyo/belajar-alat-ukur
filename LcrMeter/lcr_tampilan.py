@@ -15,7 +15,8 @@ class Aplikasi(AplikasiOsiloskop):
                      ("kemajuan", "Kemajuan", KemajuanLcr)]),
         ("Latihan", [("ukur", "Ukur", HalamanUkur), ("praktik", "Praktik", PraktikLcr),
                      ("kenali", "Kenali", KenaliLcr), ("ujian", "Ujian", UjianLcr)]),
-        ("Alat", [("kasus", "Kasus", KasusLcrMeter), ("bebas", "Coba bebas", BebasLcr)]),
+        ("Rangkaian", [("kasus", "Kasus", KasusLcrMeter)]),
+        ("Alat", [("bebas", "Coba bebas", BebasLcr)]),
         ("Alat asli", [("misi", "Misi", MisiLcr), ("lembar", "Lembar", LembarLcr)]),
     ]
     JUDUL, PDF = "Belajar LCR Meter DE-5000", "Ringkasan DE-5000.pdf"

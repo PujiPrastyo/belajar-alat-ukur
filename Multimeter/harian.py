@@ -27,8 +27,8 @@ class SoalSesi:
         if self.jenis == "baca":
             batas = self.isi.batas
             angka = round(meter.angka_pada_skala(batas, self.isi.nilai), 4)
-            return f"baca|{batas.fungsi}|{batas.label}|{angka:g}"
-        return f"teori|{self.isi.tanya}" if self.jenis == "teori" else ""
+            return f"baca|{batas.fungsi}|{pelajaran.asli(batas.label)}|{angka:g}"
+        return f"teori|{pelajaran.asli(self.isi.tanya)}" if self.jenis == "teori" else ""
 
     @property
     def kategori(self):
@@ -42,10 +42,11 @@ def dari_kunci(kunci):
     """Kebalikan SoalSesi.kunci. None jika soalnya sudah tidak ada."""
     jenis, _, sisa = kunci.partition("|")
     if jenis == "teori":
-        return next((SoalSesi("teori", t) for t in pelajaran.TEORI if t.tanya == sisa), None)
+        return next((SoalSesi("teori", t) for t in pelajaran.TEORI
+                     if pelajaran.asli(t.tanya) == sisa), None)
     try:
         fungsi, label, angka = sisa.split("|")
-        batas = next(b for b in meter.BACA[fungsi] if b.label == label)
+        batas = next(b for b in meter.BACA[fungsi] if pelajaran.asli(b.label) == label)
         return SoalSesi("baca", soal.Soal(batas, meter.dari_angka(batas, float(angka))))
     except (ValueError, KeyError, StopIteration):
         return None
