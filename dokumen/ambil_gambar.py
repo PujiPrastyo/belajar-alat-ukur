@@ -2,7 +2,8 @@
 
 Tidak ada jendela yang muncul, dan kemajuan belajar tidak disentuh: aplikasinya dibuka di folder
 sementara dengan kemajuan contoh. Tambahkan nama gambar untuk mengambil sebagian saja, misalnya
-"kurva", dan --ke FOLDER untuk menyimpannya di tempat lain.
+"kurva", dan --ke FOLDER untuk menyimpannya di tempat lain. Banner, tombol unduh, dan ubin alatnya ada
+di hiasan.py; animasinya direkam oleh ambil_animasi.py.
 """
 
 import argparse
@@ -21,6 +22,7 @@ from PyQt5.QtTest import QTest  # noqa: E402
 from PyQt5.QtWidgets import QApplication  # noqa: E402
 
 import bahasa  # noqa: E402
+import hiasan  # noqa: E402
 import jendela  # noqa: E402
 
 UKURAN, MUTU = (1324, 690), 92
@@ -40,7 +42,7 @@ class Studio:
     def __init__(self, data, tujuan):
         for nama in jendela.FOLDER:
             (data / nama).mkdir()
-        self.tujuan, self.w = tujuan, jendela.Jendela(data)
+        self.tujuan, self.w, self.gelap = tujuan, jendela.Jendela(data), False
         self.w.setAttribute(Qt.WA_DontShowOnScreen)
         self.w.resize(*UKURAN)
         self._isi_kemajuan()
@@ -66,8 +68,8 @@ class Studio:
         return self.w.alat[alat].pemuat.ambil(nama)
 
     def buka(self, alat, halaman):
-        """(jendela alatnya, halamannya), selalu di tema terang."""
-        self.w.atur_tema(False)
+        """(jendela alatnya, halamannya), di tema terang kecuali self.gelap."""
+        self.w.atur_tema(self.gelap)
         self.w.pilih(alat)
         j = self.w.alat[alat].jendela
         j.pilih(halaman)
@@ -80,9 +82,12 @@ class Studio:
         g = self.w.grab()
         if potong:
             g = g.copy(jendela.LEBAR_REL, 0, 930, UKURAN[1])
+        self.simpan(nama, g.toImage())
+
+    def simpan(self, nama, citra):
         penulis = QImageWriter(str(self.tujuan / f"{nama}.webp"), b"webp")
         penulis.setQuality(MUTU)
-        if not penulis.write(g.toImage()):
+        if not penulis.write(citra):
             raise OSError(penulis.errorString())
 
 
@@ -218,11 +223,13 @@ def meja_lab(s):
 
 def kasus(s):
     """Penguat suara yang resistor basisnya putus, dengan nilai sehatnya terbuka."""
-    j, h = s.buka("lab", "kasus")
-    h.mulai(s.modul("lab", "kasus_lab").PENGUAT, (1, "putus"))
-    h.tombol_sehat.click()
-    j.alat.pasang_meter("B2", "-2")
-    s.potret("kasus")
+    for nama, s.gelap in (("kasus", False), ("kasus-gelap", True)):
+        j, h = s.buka("lab", "kasus")
+        h.mulai(s.modul("lab", "kasus_lab").PENGUAT, (1, "putus"))
+        h.tombol_sehat.click()
+        j.alat.pasang_meter("B2", "-2")
+        s.potret(nama)
+    s.gelap = False
 
 
 def kurva(s):
@@ -249,7 +256,8 @@ ADEGAN = {"beranda": beranda, "multimeter": multimeter, "digital": digital, "lcr
           "logika": logika,
           "osiloskop": osiloskop,
           "pembangkit": pembangkit, "catudaya": catudaya, "meja-lab": meja_lab, "kasus": kasus,
-          "kurva": kurva}
+          "kurva": kurva,
+          "spanduk": hiasan.spanduk, "unduh": hiasan.unduh, "ubin": hiasan.ubin}
 
 
 def main():

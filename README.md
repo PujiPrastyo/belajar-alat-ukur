@@ -1,97 +1,126 @@
-# Belajar Alat Ukur
+<p align="center">
+  <img src="dokumen/spanduk.webp" alt="Belajar Alat Ukur: berlatih memakai alat ukur elektronik sebelum memegang yang asli" width="100%">
+</p>
 
-Berlatih memakai multimeter, osiloskop, LCR meter, logic analyzer, pembangkit fungsi, dan catu daya
-di komputer, sebelum memegang alat aslinya. Panelnya digambar mengikuti alat sungguhan, tombol dan
-kenopnya bekerja, dan semuanya berbahasa Indonesia.
+<p align="center">
+  Putar kenopnya, tempelkan probenya, lalu baca hasilnya seperti pada alat sungguhan.<br>
+  Tujuh alat ukur dan satu meja lab, semuanya berbahasa Indonesia.
+</p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="dokumen/beranda-gelap.webp">
-  <img src="dokumen/beranda-terang.webp" alt="Beranda dengan ajakan belajar, grafik kegiatan tujuh hari, dan kartu untuk delapan bagian">
-</picture>
+<p align="center">
+  <a href="https://github.com/PujiPrastyo/belajar-alat-ukur/releases/latest"><img src="dokumen/unduh.webp" alt="Unduh untuk Windows" width="300"></a><br>
+  <sub>Windows 10 atau 11, 64-bit. Tidak butuh internet setelah terpasang. <a href="RIWAYAT.md">Lihat yang baru</a></sub>
+</p>
 
-**[Unduh installernya](https://github.com/PujiPrastyo/belajar-alat-ukur/releases/latest)** untuk
-Windows 10 atau 11, 64-bit. Setelah terpasang, aplikasinya tidak butuh internet.
-
-## Tujuh alat, dan satu meja lab
+<p align="center">
+  <img src="dokumen/gerak.webp" alt="Kenop multimeter diputar dan jarumnya naik, pembangkit fungsi mengubah gelombang di osiloskop, lalu LED berkedip di papan rakit" width="720">
+</p>
 
 <table>
   <tr>
-    <td width="50%" valign="top">
-      <img src="dokumen/multimeter.webp" alt="Multimeter mengukur tegangan di antara dua resistor">
-      <p><b>Multimeter analog</b>, meniru Sanwa YX360TRF<br>
-      13 pelajaran, dari membaca skala sampai mencari resistor yang rusak.</p>
+    <td width="33%" valign="top">
+      <h3>Alatnya bekerja</h3>
+      Kenop, tombol, dan probenya dipakai seperti aslinya. Salah memilih batas ukur bisa membuat
+      jarumnya mentok, atau sekringnya putus.
     </td>
-    <td width="50%" valign="top">
-      <img src="dokumen/digital.webp" alt="Multimeter digital mengukur tegangan stopkontak">
-      <p><b>Multimeter digital</b>, meniru Sanwa CD800a<br>
-      13 pelajaran, dari membaca satuan sampai mengukur frekuensi dan duty cycle.</p>
+    <td width="33%" valign="top">
+      <h3>Rangkaiannya dihitung</h3>
+      Ganti satu resistor di papan rakit, maka gelombang, jarum, dan arus catu dayanya ikut berubah.
     </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="dokumen/osiloskop.webp" alt="Osiloskop menampilkan dua sinyal PWM dari papan kipas">
-      <p><b>Osiloskop digital</b>, meniru GW Instek GDS-1022<br>
-      15 pelajaran, dari menempelkan probe sampai trigger, kopling, dan FFT.</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="dokumen/lcr.webp" alt="LCR meter menunjukkan ESR kapasitor elektrolit bekas">
-      <p><b>LCR meter</b>, meniru DER EE DE-5000<br>
-      12 pelajaran, dari memilih frekuensi uji sampai menilai ESR dan Q.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="dokumen/pembangkit.webp" alt="Pembangkit fungsi mengirim sinyal AM ke osiloskop">
-      <p><b>Pembangkit fungsi</b>, meniru GW Instek SFG-2110<br>
-      14 pelajaran, dari mengisi frekuensi sampai sweep, AM, dan FM.</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="dokumen/logika.webp" alt="PulseView membaca percakapan I²C dengan jam DS1307">
-      <p><b>Logic analyzer</b>, meniru alat 8 kanal 24 MHz dengan PulseView<br>
-      11 pelajaran, dari laju cuplik sampai membaca UART, I²C, dan SPI.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="dokumen/catudaya.webp" alt="Catu daya menyalakan lampu 12 V dengan keempat kanal menyala">
-      <p><b>Catu daya</b>, meniru GW Instek GPP-4323<br>
-      11 pelajaran, dari batas arus sampai seri, paralel, dan proteksi.</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="dokumen/kasus.webp" alt="Mencari komponen yang rusak pada penguat di Meja lab">
-      <p><b>Meja lab</b>, semua alat pada satu rangkaian<br>
-      Sembilan proyek dan enam kasus. Lihat di bawah.</p>
+    <td width="33%" valign="top">
+      <h3>Rusaknya dicari sendiri</h3>
+      Ada 33 barang dan rangkaian yang bermasalah. Sebabnya Anda temukan dengan mengukur.
     </td>
   </tr>
 </table>
 
-Belum pernah memakai alat ukur? Mulai dari multimeter analog, lalu osiloskop. Pelajaran pembangkit
-fungsi memakai osiloskop untuk melihat keluarannya.
+## Pilih alatnya
 
-### Cara belajarnya
+<table>
+  <tr>
+    <td width="25%" align="center" valign="top">
+      <a href="dokumen/multimeter.webp"><img src="dokumen/ubin-multimeter.webp" alt="Multimeter analog, meniru Sanwa YX360TRF"></a><br>
+      <b>Multimeter analog</b><br>
+      <sub>Sanwa YX360TRF<br>13 pelajaran</sub>
+    </td>
+    <td width="25%" align="center" valign="top">
+      <a href="dokumen/digital.webp"><img src="dokumen/ubin-digital.webp" alt="Multimeter digital, meniru Sanwa CD800a"></a><br>
+      <b>Multimeter digital</b><br>
+      <sub>Sanwa CD800a<br>13 pelajaran</sub>
+    </td>
+    <td width="25%" align="center" valign="top">
+      <a href="dokumen/lcr.webp"><img src="dokumen/ubin-lcr.webp" alt="LCR meter, meniru DER EE DE-5000"></a><br>
+      <b>LCR meter</b><br>
+      <sub>DER EE DE-5000<br>12 pelajaran</sub>
+    </td>
+    <td width="25%" align="center" valign="top">
+      <a href="dokumen/osiloskop.webp"><img src="dokumen/ubin-osiloskop.webp" alt="Osiloskop, meniru GW Instek GDS-1022"></a><br>
+      <b>Osiloskop</b><br>
+      <sub>GW Instek GDS-1022<br>15 pelajaran</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="25%" align="center" valign="top">
+      <a href="dokumen/logika.webp"><img src="dokumen/ubin-logika.webp" alt="Logic analyzer, meniru 8 kanal, PulseView"></a><br>
+      <b>Logic analyzer</b><br>
+      <sub>8 kanal, PulseView<br>11 pelajaran</sub>
+    </td>
+    <td width="25%" align="center" valign="top">
+      <a href="dokumen/pembangkit.webp"><img src="dokumen/ubin-pembangkit.webp" alt="Pembangkit fungsi, meniru GW Instek SFG-2110"></a><br>
+      <b>Pembangkit fungsi</b><br>
+      <sub>GW Instek SFG-2110<br>14 pelajaran</sub>
+    </td>
+    <td width="25%" align="center" valign="top">
+      <a href="dokumen/catudaya.webp"><img src="dokumen/ubin-catudaya.webp" alt="Catu daya, meniru GW Instek GPP-4323"></a><br>
+      <b>Catu daya</b><br>
+      <sub>GW Instek GPP-4323<br>11 pelajaran</sub>
+    </td>
+    <td width="25%" align="center" valign="top">
+      <a href="dokumen/meja-lab.webp"><img src="dokumen/ubin-lab.webp" alt="Meja lab dengan papan rakit"></a><br>
+      <b>Meja lab</b><br>
+      <sub>Semua alat sekaligus<br>9 proyek, 6 kasus</sub>
+    </td>
+  </tr>
+</table>
 
-| Bagian | Isinya |
-|---|---|
-| Pelajaran | penjelasan singkat, lalu langsung dicoba pada alatnya |
-| Harian | lima soal sehari; soal yang pernah salah muncul lagi beberapa hari kemudian |
-| Praktik | tugas mengukur atau menyetel, diperiksa dari keadaan alatnya |
-| Kasus | 33 barang dan rangkaian yang rusak, dicari sebabnya dengan alat yang cocok |
-| Misi | latihan yang dikerjakan pada alat sungguhan |
-| Ujian | nilai akhir untuk setiap alat |
+Klik gambarnya untuk melihat alatnya dari dekat.
 
-Tekan **Ctrl+K** untuk mencari materi di semua alat sekaligus, misalnya "ESR" atau "duty cycle".
+## Cari sendiri kerusakannya
 
-## Meja lab
+Penguat ini tidak mengeluarkan suara, padahal semua komponennya tampak utuh. Ukur beberapa titik,
+bandingkan dengan nilai sehatnya, lalu tunjuk komponen yang rusak. Kerusakannya berganti setiap kali,
+dan ada petunjuk bertahap jika Anda buntu.
 
-Semua alat dipakai pada satu papan rakit. Rangkaiannya dihitung, bukan sekadar gambar: ubah satu
-resistor, maka gelombang, jarum, dan arus catu dayanya ikut berubah. LCR meter mengukur komponen yang
-dilepas dari papan, dan logic analyzer merekam titik-titiknya.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="dokumen/kasus-gelap.webp">
+  <img src="dokumen/kasus.webp" alt="Halaman Kasus di Meja lab: penguat suara diukur dengan multimeter dan osiloskop">
+</picture>
 
-![Lampu kedip IC 555 di papan rakit, dengan dua gelombangnya di layar osiloskop](dokumen/meja-lab.webp)
+## Mulai dari mana
 
-Papannya menerima resistor, kapasitor, induktor, potensiometer, dioda, LED, zener, transistor NPN
-dan PNP, MOSFET, op-amp, dan IC 555. Rangkaian bisa dirakit bebas, atau mengikuti sembilan proyek
-terpandu yang berakhir dengan laporan PDF:
+1. **Kenali alatnya.** Mulai dari multimeter analog, lalu osiloskop. Pelajarannya singkat, dan langsung
+   dicoba pada alatnya.
+2. **Berlatih setiap hari.** Lima soal sehari. Soal yang salah muncul lagi beberapa hari kemudian.
+3. **Pakai di Meja lab.** Rakit proyek, cari kerusakan, lalu cetak lembar kerjanya dan ulangi dengan
+   alat asli.
+
+> [!WARNING]
+> Lulus di simulator bukan berarti siap mengukur listrik PLN. Ikuti buku petunjuk alat Anda, dan
+> kerjakan tegangan tinggi bersama orang yang berpengalaman.
+
+## Memasang
+
+1. Unduh `Pasang-BelajarAlatUkur-<versi>.exe` dari [halaman rilis](https://github.com/PujiPrastyo/belajar-alat-ukur/releases/latest).
+2. Jalankan, lalu ikuti langkahnya. Tidak perlu hak administrator.
+3. Jika muncul "Windows protected your PC", pilih **More info**, lalu **Run anyway**. Peringatan itu
+   muncul karena installernya belum bertanda tangan digital.
+
+Kemajuan belajar hanya tersimpan di komputer Anda, dan bisa dicadangkan lewat **Setelan**.
+
+## Selengkapnya
+
+<details>
+<summary><b>Sembilan proyek di Meja lab</b></summary>
 
 | Proyek | Yang dikerjakan |
 |---|---|
@@ -105,95 +134,41 @@ terpandu yang berakhir dengan laporan PDF:
 | Peredup LED (PWM) | meredupkan LED tanpa mengubah tegangannya |
 | Catu teregulasi | membuat catu 5 V dari satu zener dan satu transistor |
 
-Di halaman **Kasus**, satu komponennya rusak tanpa terlihat. Ada enam rangkaian dengan 48 kerusakan
-yang berganti setiap kali, dan petunjuk bertahap jika buntu.
+Rangkaian juga bisa dirakit bebas dari resistor, kapasitor, induktor, potensiometer, dioda, LED, zener,
+transistor, MOSFET, op-amp, dan IC 555.
 
-Di halaman **Kurva**, titik ukur direkam satu per satu dari layar osiloskop, lalu dibandingkan
-dengan hitungannya:
+</details>
+
+<details>
+<summary><b>Dipakai bersama alat asli</b></summary>
+
+- Enam belas lembar kerja bisa dicetak. Ketik hasil ukurnya di aplikasi, dan aplikasinya menunjukkan
+  mana yang wajar sambil memperhitungkan toleransi komponen.
+- Rekaman alat asli bisa dibuka: berkas CSV dari GDS-1022, dan berkas `.sr` dari PulseView.
+
+</details>
+
+<details>
+<summary><b>Gambar lainnya</b></summary>
+
+Beranda, dengan kemajuan setiap alat dan pencarian materi (Ctrl+K). Angka kemajuannya contoh.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="dokumen/beranda-gelap.webp">
+  <img src="dokumen/beranda-terang.webp" alt="Beranda dengan ajakan belajar, grafik kegiatan tujuh hari, dan kartu untuk delapan bagian">
+</picture>
+
+Proyek lampu kedip IC 555, dengan dua gelombangnya di layar osiloskop:
+
+![Lampu kedip IC 555 di papan rakit, dengan dua gelombangnya di layar osiloskop](dokumen/meja-lab.webp)
+
+Tanggapan frekuensi tapis RC. Titik ukurnya berimpit dengan hitungannya:
 
 ![Kurva tanggapan frekuensi tapis RC, titik ukurnya berimpit dengan hitungan](dokumen/kurva.webp)
 
-### Lanjut ke alat sungguhan
+</details>
 
-Enam belas lembar kerja bisa dicetak dan dikerjakan dengan alat asli. Ketik hasilnya di aplikasi, dan
-aplikasinya menunjukkan mana yang wajar sambil memperhitungkan toleransi komponen.
+Ditulis dengan Python dan PyQt5. Untuk menjalankan atau mengubah kodenya, baca
+[PENGEMBANG.md](PENGEMBANG.md).
 
-Rekaman alat asli juga bisa dibuka: berkas CSV dari GDS-1022, dan berkas `.sr` dari PulseView.
-
-> [!WARNING]
-> Lulus di simulator bukan berarti siap mengukur listrik PLN. Ikuti buku petunjuk alat Anda, dan
-> kerjakan tegangan tinggi bersama orang yang berpengalaman.
-
-## Memasang
-
-1. Buka [halaman rilis](https://github.com/PujiPrastyo/belajar-alat-ukur/releases/latest) dan unduh
-   `Pasang-BelajarAlatUkur-<versi>.exe`.
-2. Jalankan, lalu ikuti langkahnya. Tidak perlu hak administrator.
-3. Jika Windows menampilkan "Windows protected your PC", pilih **More info**, lalu **Run anyway**.
-   Peringatan itu muncul karena installernya belum bertanda tangan digital.
-
-Kemajuan belajar tersimpan di `%LOCALAPPDATA%\BelajarAlatUkur`, hanya di komputer Anda. Untuk
-mencadangkan atau memindahkannya, pakai **Setelan**, lalu **Simpan** dan **Pulihkan**.
-
-## Untuk pengembang
-
-Ditulis dengan Python dan PyQt5. Perhitungan alat dan rangkaiannya tidak memakai pustaka lain.
-Diuji dengan Python 3.15 di Windows 10.
-
-### Menjalankan dari kode
-
-```powershell
-pip install -r requirements.txt
-```
-
-```powershell
-python AlatUkur/main.py
-```
-
-Osiloskop dan multimeter juga bisa dibuka sendiri lewat `Osiloskop/main.py` dan
-`Multimeter/main.py`. Kemajuan belajarnya disimpan di folder tiap alat dan diabaikan oleh Git.
-
-### Menguji
-
-```powershell
-python uji_semua.py
-```
-
-Menjalankan tes logika dan uji tampilan, beberapa sekaligus, enam sampai sepuluh menit. Tidak ada
-jendela yang muncul, dan kemajuan belajar tidak disentuh. Tambahkan `logika`, `tampilan`, atau
-potongan nama untuk menjalankan sebagian saja.
-
-### Susunan folder
-
-| Folder | Isi |
-|---|---|
-| `AlatUkur` | jendela gabungan, beranda, setelan, cadangan, dan installer |
-| `Multimeter`, `MultimeterDigital`, `LcrMeter`, `Osiloskop`, `LogicAnalyzer`, `Pembangkit`, `CatuDaya` | simulasi, gambar, dan pelajaran tiap alat |
-| `Lab` | meja lab: rangkaian bersama, proyek, kasus, dan lembar kerja |
-| `UjiTampilan` | tes yang mengoperasikan jendelanya seperti pengguna |
-| `dokumen` | gambar untuk halaman ini, dan skrip yang mengambilnya |
-
-Dua hal yang perlu diketahui sebelum mengubah kode:
-
-- Beberapa nama modul sama di dua folder, misalnya `gambar.py`. `AlatUkur/pemuat.py` memuatnya
-  terpisah untuk tiap alat.
-- Berkas `bahasa.py`, `pengaturan.py`, `peralihan.py`, `perbesaran.py`, dan `tema.py` harus sama
-  persis di `Osiloskop` dan `Multimeter`.
-
-### Membuat versi baru
-
-1. Naikkan `VERSI` di `AlatUkur/versi.py`, lalu tulis perubahannya di [RIWAYAT.md](RIWAYAT.md).
-2. Jika tampilannya berubah, ambil ulang gambar halaman ini: `python dokumen/ambil_gambar.py`.
-   Kemajuan di gambarnya contoh, bukan milik Anda.
-3. Jalankan `python uji_semua.py`.
-4. Pasang alat pembuatnya: `pip install -r requirements-buat.txt`, dan
-   [Inno Setup 6](https://jrsoftware.org/isinfo.php).
-5. Buat berkasnya:
-   - `python AlatUkur/buat_installer.py` menghasilkan `Pasang-BelajarAlatUkur-<versi>.exe`.
-   - `python AlatUkur/buat_exe.py` menghasilkan `BelajarAlatUkur.exe`, satu berkas tanpa dipasang.
-
-## Catatan
-
-Ini proyek belajar pribadi, dan tidak berhubungan dengan Sanwa, GW Instek, DER EE, maupun sigrok. Nama
-alat dan programnya dipakai hanya untuk menjelaskan yang ditiru. Angka kemajuan pada gambar di atas
-adalah contoh.
+<sub>Proyek belajar pribadi, dan tidak berhubungan dengan Sanwa, GW Instek, DER EE, maupun sigrok. Nama alat dan programnya dipakai hanya untuk menjelaskan yang ditiru.</sub>
