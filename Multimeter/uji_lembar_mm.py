@@ -58,7 +58,11 @@ class UjiLembar(unittest.TestCase):
             h = a.sekarang
             for x in DAFTAR:
                 h.buka(x)
-                QTest.qWait(650)                             # probenya sampai
+                batas = 50                                   # sampai probenya menempel dan tenang
+                while batas and not all(a.alat.kontak.values()):
+                    QTest.qWait(100)
+                    batas -= 1
+                QTest.qWait(300)
                 self.assertTrue(all(a.alat.kontak.values()), x.kunci)
                 self.assertTrue(a.alat.bacaan.kode == "pas", (x.kunci, a.alat.bacaan))
                 a.grab()

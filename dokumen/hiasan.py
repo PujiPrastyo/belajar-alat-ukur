@@ -1,19 +1,22 @@
-"""Banner, tombol unduh, dan ubin alat untuk README. Dipanggil oleh ambil_gambar.py.
+"""Teka-teki, tombol unduh, dan ubin alat untuk README. Dipanggil oleh ambil_gambar.py.
 
 Ukurannya dua kali ukuran tampilnya, supaya tajam di layar berkerapatan ganda. Latarnya gelap dan
 sudutnya tembus pandang, jadi cocok di tema terang maupun gelap GitHub.
 """
 
-import math
-
 from PyQt5.QtCore import QPointF, QRectF, Qt
 from PyQt5.QtGui import (QColor, QFont, QFontMetricsF, QImage, QLinearGradient, QPainter,
                          QPainterPath, QPen, QRadialGradient)
+from PyQt5.QtTest import QTest
 
 import potret
+import terjemah
 
-NAMA = "Belajar Alat Ukur"
-AJAKAN = ("Berlatih memakai alat ukur elektronik", "sebelum memegang yang asli.")
+TEBAK = {"id": ("“Suaranya hilang.”", "Semua komponennya tampak utuh, tetapi satu di antaranya rusak. "
+                "Yang mana?"),
+         "en": ("“The sound is gone.”", "Every component looks fine, but one of them is broken. "
+                "Which one?")}
+UNDUH = {"id": "Unduh untuk Windows", "en": "Download for Windows"}
 UBIN = {"multimeter": "Multimeter analog", "digital": "Multimeter digital", "lcr": "LCR meter",
         "osiloskop": "Osiloskop", "logika": "Logic analyzer", "pembangkit": "Pembangkit fungsi",
         "catudaya": "Catu daya", "lab": "Meja lab"}
@@ -61,53 +64,58 @@ def _alat(s, p, kunci, tengah, tinggi=None, lebar=None):
     p.drawImage(QPointF(tengah[0] - w / 2, tengah[1] - h / 2), halus)
 
 
-def spanduk(s):
-    """Layar osiloskop seperti di Beranda, dengan nama aplikasinya dan empat alat."""
-    w, h = 1646, 460
-    g, p = _kanvas(w, h, 32)
-    p.fillRect(g.rect(), _gradasi(QPointF(0, 0), QPointF(w, h), "#0c2f3a", "#0f4552", "#0b2a35"))
-    cahaya = QRadialGradient(QPointF(w * 0.74, h * 0.45), w * 0.4)
-    cahaya.setColorAt(0, QColor(70, 190, 205, 80))
-    cahaya.setColorAt(1, QColor(70, 190, 205, 0))
-    p.fillRect(g.rect(), cahaya)
-    langkah = h / 6
-    for i in range(int(w / langkah) + 1):
-        x = w - i * langkah
-        p.setPen(QPen(QColor(190, 235, 240, round(40 * max(0, x / w - 0.35) / 0.65)), 2))
-        p.drawLine(QPointF(x, 0), QPointF(x, h))
-        for k in range(1, 6):
-            p.drawLine(QPointF(x, k * langkah), QPointF(x + langkah, k * langkah))
-    jalur = QPainterPath()
-    for i in range(400):
-        x = w * (0.36 + 0.64 * i / 399)
-        y = h * 0.5 - 118 * math.sin(x / 92)
-        jalur.moveTo(x, y) if not i else jalur.lineTo(x, y)
-    for tebal, pekat in ((16, 46), (5, 255)):
-        warna = _gradasi(QPointF(w * 0.36, 0), QPointF(w, 0), "#ff8d82", "#ff8d82")
-        for letak, bagian in ((0, 0), (0.25, 1), (1, 1)):
-            warna.setColorAt(letak, QColor(255, 141, 130, round(pekat * bagian)))
-        p.strokePath(jalur, QPen(warna, tebal, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
-    for kunci, tengah, ukuran in (("osiloskop", (1330, 158), {"lebar": 430}),
-                                  ("multimeter", (1040, 236), {"tinggi": 396}),
-                                  ("logika", (1500, 338), {"lebar": 230}),
-                                  ("lcr", (1290, 288), {"tinggi": 330})):
-        _alat(s, p, kunci, tengah, **ukuran)
-    p.setPen(QColor("white"))
-    p.setFont(_huruf(88, True))
-    p.drawText(QPointF(72, 212), NAMA)
-    p.setPen(QColor("#d5e9ec"))
-    p.setFont(_huruf(37))
-    for i, baris in enumerate(AJAKAN):
-        p.drawText(QPointF(76, 284 + i * 52), baris)
+def _label(p, titik, geser, tulisan, warna):
+    """Hasil ukur di dekat titiknya, dihubungkan dengan garis."""
+    huruf = _huruf(30, True)
+    lebar = QFontMetricsF(huruf).horizontalAdvance(tulisan) + 26
+    k = QRectF(0, 0, lebar, 51)
+    k.moveCenter(titik + QPointF(*geser))
+    p.setPen(QPen(QColor(warna), 4))
+    p.drawLine(k.center(), titik)
+    p.setBrush(QColor("white"))
+    p.drawEllipse(titik, 8, 8)
+    p.setPen(QPen(QColor("white"), 3))
+    p.setBrush(QColor(warna))
+    p.drawRoundedRect(k, 11, 11)
+    p.setFont(huruf)
+    p.drawText(k, Qt.AlignCenter, tulisan)
+
+
+def tebak(s):
+    """Papan rakit penguat yang kapasitor masukannya putus, dengan empat hasil ukurnya."""
+    j, h = s.buka("lab", "kasus")
+    h.mulai(s.modul("lab", "kasus_lab").PENGUAT, (0, "putus"))
+    QTest.qWait(1100)
+    meja, letak = j.alat.scope, s.modul("lab", "tata_papan").letak
+    foto = QImage(meja.width() * 2, meja.height() * 2, QImage.Format_ARGB32_Premultiplied)
+    foto.setDevicePixelRatio(2)
+    meja.render(foto)
+    foto.setDevicePixelRatio(1)
+    kepala, batas = 250, 880                 # tinggi judulnya, dan tepi atas papan rakit
+    g, p = _kanvas(foto.width(), kepala + foto.height() - batas, 32)
+    p.fillRect(g.rect(), QColor("#14232b"))
+    p.drawImage(0, kepala, foto.copy(0, batas, foto.width(), foto.height() - batas))
+    for tulisan, huruf, warna, y in zip(TEBAK[terjemah.aktif], (_huruf(84, True), _huruf(38)),
+                                        ("white", "#bcd3da"), (118, 190)):
+        p.setFont(huruf)
+        p.setPen(QColor(warna))
+        p.drawText(QPointF(66, y), tulisan)
+    for nama, volt, geser in (("B2", "1,5 V", (150, 84)), ("A4", "4,8 V", (0, -108)),
+                              ("C4", "0,89 V", (190, 20)), ("A6", "0 V", (150, -70))):
+        x, y = letak(nama)
+        titik = QPointF(x * meja._skala + meja._geser.x(), y * meja._skala + meja._geser.y()) * 2
+        volt = volt if terjemah.aktif == "id" else volt.replace(",", ".")
+        _label(p, titik + QPointF(0, kepala - batas), geser, f"{nama}  {volt}",
+               "#c4422b" if nama == "A6" else "#0b5cad")
     p.end()
-    s.simpan("spanduk", g)
+    s.simpan("tebak", g)
 
 
 def unduh(s):
     w, h = 600, 116
     g, p = _kanvas(w, h, 24)
     p.fillRect(g.rect(), _gradasi(QPointF(0, 0), QPointF(0, h), "#1473d0", "#0b5cad"))
-    tulisan, huruf = "Unduh untuk Windows", _huruf(42, True)
+    tulisan, huruf = UNDUH[terjemah.aktif], _huruf(42, True)
     lebar = QFontMetricsF(huruf).horizontalAdvance(tulisan)
     x, y = (w - lebar - 68) / 2, h / 2
     p.setPen(QPen(QColor("white"), 6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))

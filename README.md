@@ -1,40 +1,73 @@
+<h1 align="center">Belajar Alat Ukur</h1>
+
 <p align="center">
-  <img src="dokumen/spanduk.webp" alt="Belajar Alat Ukur: berlatih memakai alat ukur elektronik sebelum memegang yang asli" width="100%">
+  <b>Bahasa Indonesia</b> · <a href="README.en.md">English</a>
 </p>
 
 <p align="center">
-  Putar kenopnya, tempelkan probenya, lalu baca hasilnya seperti pada alat sungguhan.<br>
-  Tujuh alat ukur dan satu meja lab, dalam bahasa Indonesia atau Inggris.
+  Simulator gratis untuk Windows, untuk belajar memakai alat ukur elektronik.<br>
+  Coba dulu satu soalnya di sini:
 </p>
+
+<p align="center">
+  <img src="dokumen/tebak.webp" alt="Suaranya hilang. Penguat suara di papan rakit dengan empat titik ukur: B2 1,5 V, A4 4,8 V, C4 0,89 V, dan A6 0 V" width="100%">
+</p>
+
+Penguat ini seharusnya memperkuat nada 1 kHz dari **GEN** ke **A6**. Anda sudah mengukur empat titik:
+
+| Titik | Terukur | Seharusnya |
+|---|---|---|
+| B2, basis transistor | 1,5 V, tanpa sinyal | 1,5 V, dengan sinyal 400 mVpp |
+| A4, kolektor | 4,8 V, tanpa sinyal | 4,8 V, dengan sinyal 1,7 Vpp |
+| C4, emitor | 0,89 V, tanpa sinyal | 0,89 V, dengan sinyal 390 mVpp |
+| A6, keluaran | 0 V, tanpa sinyal | 0 V, dengan sinyal 1,7 Vpp |
+
+<details>
+<summary><b>Petunjuk 1</b></summary>
+
+Semua tegangan DC-nya sehat. Jadi, apakah transistornya yang rusak?
+
+</details>
+
+<details>
+<summary><b>Petunjuk 2</b></summary>
+
+Sinyalnya ada di GEN, tetapi sudah tidak ada di B2. Apa yang ada di antara keduanya?
+
+</details>
+
+<details>
+<summary><b>Jawabannya</b></summary>
+
+**Kapasitor 10 µF di masukan putus.** Titik kerja transistornya tetap benar, karena kapasitor memang tidak
+dilewati arus DC. Yang hilang hanya sinyalnya.
+
+</details>
+
+## Itu satu dari 39 kasus
+
+Di aplikasinya, Anda sendiri yang menempelkan probenya, memutar kenopnya, dan mencari sebabnya. Rangkaiannya
+benar-benar dihitung: ganti satu resistor, maka gelombang, jarum, dan arus catu dayanya ikut berubah.
+
+> "Lampu 12 V ini terang di aki mobil, tetapi redup di catu daya saya."
+>
+> "Mikrokontrolernya bilang sensor tidak ditemukan."
+>
+> "Radio saya kadang berdengung, kadang mati."
 
 <p align="center">
   <a href="https://github.com/PujiPrastyo/belajar-alat-ukur/releases/latest"><img src="dokumen/unduh.webp" alt="Unduh untuk Windows" width="300"></a><br>
-  <sub>Windows 10 atau 11, 64-bit. Tidak butuh internet setelah terpasang. <a href="RIWAYAT.md">Lihat yang baru</a> · <a href="#in-english">In English</a></sub>
+  <sub>Windows 10 atau 11, 64-bit · 20 MB · tanpa akun dan tanpa internet · <a href="RIWAYAT.md">yang baru</a></sub>
 </p>
 
 <p align="center">
   <img src="dokumen/gerak.webp" alt="Kenop multimeter diputar dan jarumnya naik, pembangkit fungsi mengubah gelombang di osiloskop, lalu LED berkedip di papan rakit" width="720">
 </p>
 
-<table>
-  <tr>
-    <td width="33%" valign="top">
-      <h3>Alatnya bekerja</h3>
-      Kenop, tombol, dan probenya dipakai seperti aslinya. Salah memilih batas ukur bisa membuat
-      jarumnya mentok, atau sekringnya putus.
-    </td>
-    <td width="33%" valign="top">
-      <h3>Rangkaiannya dihitung</h3>
-      Ganti satu resistor di papan rakit, maka gelombang, jarum, dan arus catu dayanya ikut berubah.
-    </td>
-    <td width="33%" valign="top">
-      <h3>Rusaknya dicari sendiri</h3>
-      Ada 39 barang dan rangkaian yang bermasalah. Sebabnya Anda temukan dengan mengukur.
-    </td>
-  </tr>
-</table>
+## Belum pernah memegang alatnya?
 
-## Pilih alatnya
+Mulai dari pelajarannya. Ada 90, dan setiap langkahnya langsung dicoba pada alatnya. Setelah itu ada lima soal
+harian, 9 proyek di Meja lab, dan 33 lembar kerja untuk diulang dengan alat asli.
 
 <table>
   <tr>
@@ -85,32 +118,29 @@
 
 Klik gambarnya untuk melihat alatnya dari dekat.
 
-## Cari sendiri kerusakannya
+<details>
+<summary><b>Gambar lainnya</b></summary>
 
-Penguat ini tidak mengeluarkan suara, padahal semua komponennya tampak utuh. Ukur beberapa titik,
-bandingkan dengan nilai sehatnya, lalu tunjuk komponen yang rusak. Kerusakannya berganti setiap kali,
-dan ada petunjuk bertahap jika Anda buntu.
+Beranda. Setiap garis di busurnya satu pelajaran, dan jarumnya menunjuk yang berikutnya. Angka kemajuannya
+contoh.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="dokumen/beranda-gelap.webp">
+  <img src="dokumen/beranda-terang.webp" alt="Beranda dengan satu multimeter besar di bawah busur skala, dan delapan alat berjajar di bawahnya">
+</picture>
+
+Penguat suara tadi di aplikasinya, dengan kerusakan yang lain:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="dokumen/kasus-gelap.webp">
   <img src="dokumen/kasus.webp" alt="Halaman Kasus di Meja lab: penguat suara diukur dengan multimeter dan osiloskop">
 </picture>
 
-## Mulai dari mana
+Tanggapan frekuensi tapis RC. Titik ukurnya berimpit dengan hitungannya:
 
-1. **Kenali alatnya.** Mulai dari multimeter analog, lalu osiloskop. Pelajarannya singkat, dan langsung
-   dicoba pada alatnya.
-2. **Berlatih setiap hari.** Lima soal sehari. Soal yang salah muncul lagi beberapa hari kemudian.
-3. **Pakai di Meja lab.** Rakit proyek, cari kerusakan, lalu cetak lembar kerjanya dan ulangi dengan
-   alat asli.
+![Kurva tanggapan frekuensi tapis RC, titik ukurnya berimpit dengan hitungan](dokumen/kurva.webp)
 
-Berandanya menunjukkan sampai di mana Anda. Setiap garis di busurnya satu pelajaran, dan jarumnya menunjuk
-yang berikutnya. Angka kemajuan di gambar ini contoh.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="dokumen/beranda-gelap.webp">
-  <img src="dokumen/beranda-terang.webp" alt="Beranda dengan satu multimeter besar di bawah busur skala, dan delapan alat berjajar di bawahnya">
-</picture>
+</details>
 
 > [!WARNING]
 > Lulus di simulator bukan berarti siap mengukur listrik PLN. Ikuti buku petunjuk alat Anda, dan
@@ -120,69 +150,36 @@ yang berikutnya. Angka kemajuan di gambar ini contoh.
 
 1. Unduh `Pasang-BelajarAlatUkur-<versi>.exe` dari [halaman rilis](https://github.com/PujiPrastyo/belajar-alat-ukur/releases/latest).
 2. Jalankan, lalu ikuti langkahnya. Tidak perlu hak administrator.
-3. Jika muncul "Windows protected your PC", pilih **More info**, lalu **Run anyway**. Peringatan itu
-   muncul karena installernya belum bertanda tangan digital.
 
-Kemajuan belajar hanya tersimpan di komputer Anda, dan bisa dicadangkan lewat **Setelan**.
+**Jika muncul "Windows protected your PC".** Installernya belum bertanda tangan digital, jadi Windows
+tidak mengenali pembuatnya. Untuk memastikan berkasnya asli, jalankan perintah ini di folder unduhan,
+lalu cocokkan hasilnya dengan SHA-256 di halaman rilis:
 
-Alatnya juga bisa dipakai tanpa mouse: Tab untuk memilih alat, panah untuk berpindah, Enter untuk
-menekan, serta + dan − untuk memutar kenop.
+```powershell
+Get-FileHash .\Pasang-BelajarAlatUkur-*.exe
+```
 
-## Selengkapnya
+Jika sama, pilih **More info**, lalu **Run anyway**. Kalau tetap ragu, aplikasinya bisa
+[dijalankan langsung dari kodenya](PENGEMBANG.md).
 
-<details>
-<summary><b>Sembilan proyek di Meja lab</b></summary>
+Kemajuan belajar hanya disimpan di komputer Anda, dan bisa dicadangkan lewat **Setelan**.
 
-| Proyek | Yang dikerjakan |
-|---|---|
-| LED aman dari 9 V | menyalakan LED 10 mA tanpa merusaknya |
-| Adaptor dan riaknya | mengubah AC menjadi DC, lalu memperkecil riaknya |
-| Memeriksa penguat suara | menelusuri penguat dari catu daya sampai keluarannya |
-| Mengukur tapis suara | mencari frekuensi batas tapis RC |
-| Radio AM sederhana | menerima nada 400 Hz yang dibawa sinyal 20 kHz |
-| Penguat op-amp | mengatur penguatan dengan dua resistor, lalu mencari batasnya |
-| Lampu kedip IC 555 | menghitung kecepatan kedip dan membuktikannya |
-| Peredup LED (PWM) | meredupkan LED tanpa mengubah tegangannya |
-| Catu teregulasi | membuat catu 5 V dari satu zener dan satu transistor |
+## Yang perlu Anda ketahui
 
-Rangkaian juga bisa dirakit bebas dari resistor, kapasitor, induktor, potensiometer, dioda, LED, zener,
-transistor, MOSFET, op-amp, dan IC 555.
+- Alatnya mengikuti buku petunjuk dan foto aslinya, tetapi hasilnya belum dibandingkan dengan alat asli di
+  laboratorium. Jangan dipakai sebagai acuan kalibrasi.
+- Pembaca 1-Wire dan berkas `.sr` baru diuji dengan sinyal buatan simulatornya sendiri.
+- Papan rakit dan kabel logic analyzer butuh mouse. Bagian lain bisa dipakai dengan papan ketik.
 
-</details>
-
-<details>
-<summary><b>Dipakai bersama alat asli</b></summary>
-
-- Tiga puluh tiga lembar kerja bisa dicetak. Ketik hasil ukurnya di aplikasi, dan aplikasinya menunjukkan
-  mana yang wajar sambil memperhitungkan toleransi komponen.
-- Rekaman alat asli bisa dibuka: berkas CSV dari GDS-1022, dan berkas `.sr` dari PulseView.
-
-</details>
-
-<details>
-<summary><b>Gambar lainnya</b></summary>
-
-Proyek lampu kedip IC 555, dengan dua gelombangnya di layar osiloskop:
-
-![Lampu kedip IC 555 di papan rakit, dengan dua gelombangnya di layar osiloskop](dokumen/meja-lab.webp)
-
-Tanggapan frekuensi tapis RC. Titik ukurnya berimpit dengan hitungannya:
-
-![Kurva tanggapan frekuensi tapis RC, titik ukurnya berimpit dengan hitungan](dokumen/kurva.webp)
-
-</details>
-
-## In English
-
-A Windows simulator for learning to use electronic test instruments before you touch the real ones: an
-analog and a digital multimeter, an LCR meter, an oscilloscope, a logic analyzer, a function generator,
-and a programmable power supply. The lab bench connects them all to one breadboard, and the circuit on
-it is really calculated. There are 90 lessons, 9 projects, and 39 faults to find.
-
-The app starts in Indonesian. To switch, click the gear on the left, then choose **English** under
-**Bahasa / Language**.
-
-Ditulis dengan Python dan PyQt5. Untuk menjalankan atau mengubah kodenya, baca
+Punya hasil ukur dari YX360TRF atau CD800a, rekaman PulseView, atau menemukan yang salah?
+[Beri tahu di sini](https://github.com/PujiPrastyo/belajar-alat-ukur/issues). Cara menjalankan, menguji, dan mengubah kodenya ada di
 [PENGEMBANG.md](PENGEMBANG.md).
 
-<sub>Proyek belajar pribadi, dan tidak berhubungan dengan Sanwa, GW Instek, DER EE, maupun sigrok. Nama alat dan programnya dipakai hanya untuk menjelaskan yang ditiru.</sub>
+## Lisensi
+
+Hak cipta © 2026 PujiPrastyo. Boleh dipakai, dipelajari, diubah, dan dibagikan menurut
+[GNU General Public License versi 3](LICENSE). Tidak ada jaminan apa pun. Installernya memuat Python (lisensi
+PSF), PyQt5 (GPL v3), dan Qt 5 (LGPL v3).
+
+Proyek ini tidak berhubungan dengan Sanwa, GW Instek, DER EE, maupun sigrok, dan tidak didukung oleh mereka.
+Nama dan logo alatnya milik pemiliknya masing-masing, dan dipakai hanya untuk menunjukkan alat yang ditiru.

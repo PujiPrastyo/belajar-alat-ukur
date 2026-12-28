@@ -22,7 +22,7 @@ Osiloskop dan multimeter juga bisa dibuka sendiri lewat `Osiloskop/main.py` dan
 python uji_semua.py
 ```
 
-Menjalankan tes logika dan uji tampilan, beberapa sekaligus, delapan sampai sepuluh menit. Tidak ada
+Menjalankan 84 tes logika dan uji tampilan, beberapa sekaligus, sekitar tujuh menit. Tidak ada
 jendela yang muncul, dan kemajuan belajar tidak disentuh. Tambahkan `logika`, `tampilan`, atau
 potongan nama untuk menjalankan sebagian saja.
 
@@ -65,7 +65,8 @@ sebagai kunci data yang disimpan: pakai `terjemah.asli(teks)`.
 
 1. Naikkan `VERSI` di `AlatUkur/versi.py`, lalu tulis perubahannya di [RIWAYAT.md](RIWAYAT.md).
 2. Jika tampilannya berubah, buat ulang gambar README. Kemajuan di gambarnya contoh, bukan milik Anda.
-   - `python dokumen/ambil_gambar.py` untuk gambar diam, banner, dan ubin alatnya.
+   - `python dokumen/ambil_gambar.py` untuk gambar diam, teka-teki, dan ubin alatnya. Tambahkan
+     `--bahasa en` untuk gambar README bahasa Inggris.
    - `python dokumen/ambil_animasi.py` untuk animasinya. Butuh Pillow, yang ikut dipasang di langkah 4.
 3. Jalankan `python uji_semua.py`.
 4. Pasang alat pembuatnya: `pip install -r requirements-buat.txt`, dan

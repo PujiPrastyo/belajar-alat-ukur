@@ -2,8 +2,9 @@
 
 Tidak ada jendela yang muncul, dan kemajuan belajar tidak disentuh: aplikasinya dibuka di folder
 sementara dengan kemajuan contoh. Tambahkan nama gambar untuk mengambil sebagian saja, misalnya
-"kurva", dan --ke FOLDER untuk menyimpannya di tempat lain. Banner, tombol unduh, dan ubin alatnya ada
-di hiasan.py; animasinya direkam oleh ambil_animasi.py.
+"kurva", dan --ke FOLDER untuk menyimpannya di tempat lain. Dengan --bahasa en, gambar untuk
+README.en.md diambil ke dokumen/en. Teka-teki, tombol unduh, dan ubin alatnya ada di hiasan.py;
+animasinya direkam oleh ambil_animasi.py.
 """
 
 import argparse
@@ -24,6 +25,8 @@ from PyQt5.QtWidgets import QApplication  # noqa: E402
 import bahasa  # noqa: E402
 import hiasan  # noqa: E402
 import jendela  # noqa: E402
+import terjemah  # noqa: E402
+from pemuat import Pemuat  # noqa: E402
 
 UKURAN, MUTU = (1324, 690), 92
 # Pelajaran yang sudah lulus, dan kegiatan enam hari terakhir sampai hari ini.
@@ -257,23 +260,32 @@ ADEGAN = {"beranda": beranda, "multimeter": multimeter, "digital": digital, "lcr
           "osiloskop": osiloskop,
           "pembangkit": pembangkit, "catudaya": catudaya, "meja-lab": meja_lab, "kasus": kasus,
           "kurva": kurva,
-          "spanduk": hiasan.spanduk, "unduh": hiasan.unduh, "ubin": hiasan.ubin}
+          "tebak": hiasan.tebak, "unduh": hiasan.unduh, "ubin": hiasan.ubin}
+INGGRIS = ("beranda", "kasus", "meja-lab", "tebak", "unduh")      # yang dipakai README.en.md
 
 
 def main():
     p = argparse.ArgumentParser(description="Mengambil ulang gambar untuk README.")
     p.add_argument("nama", nargs="*", help=f"semua jika kosong: {', '.join(ADEGAN)}")
-    p.add_argument("--ke", type=Path, default=FOLDER, help="folder tujuannya")
+    p.add_argument("--bahasa", choices=("id", "en"), default="id")
+    p.add_argument("--ke", type=Path, help="folder tujuannya")
     pilihan = p.parse_args()
     salah = set(pilihan.nama) - set(ADEGAN)
     if salah:
         p.error(f"tidak ada gambar bernama {', '.join(sorted(salah))}")
-    pilihan.ke.mkdir(parents=True, exist_ok=True)
+    inggris = pilihan.bahasa == "en"
+    tujuan = pilihan.ke or (FOLDER / "en" if inggris else FOLDER)
+    tujuan.mkdir(parents=True, exist_ok=True)
     app = QApplication(sys.argv[:1])
-    bahasa.pasang(app)
+    if inggris:                              # teksnya diterjemahkan saat modulnya dimuat
+        global jendela
+        terjemah.atur("en")
+        jendela = Pemuat(FOLDER.parent / "AlatUkur", "utama", ("pemuat", "terjemah")).ambil("jendela")
+    else:
+        bahasa.pasang(app)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as data:
-        studio = Studio(Path(data), pilihan.ke)
-        for nama in pilihan.nama or ADEGAN:
+        studio = Studio(Path(data), tujuan)
+        for nama in pilihan.nama or (INGGRIS if inggris else ADEGAN):
             ADEGAN[nama](studio)
             print(nama, flush=True)
 

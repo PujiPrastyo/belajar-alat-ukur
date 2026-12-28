@@ -51,6 +51,7 @@ Type: filesandordirs; Name: "{app}\_internal"
 [Files]
 Source: "{#Sumber}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "terpasang.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 ; Kemajuan dari exe tunggal yang sefolder dengan installer ini. Yang sudah ada tidak ditimpa.
 #define Salin "external skipifsourcedoesntexist onlyifdoesntexist uninsneveruninstall"
 #define Isi(str Folder, str Berkas) \
